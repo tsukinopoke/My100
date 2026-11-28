@@ -9,7 +9,7 @@ const IDEA_URL = CFG.ideaFormUrl || '', IDEA_ENTRY = CFG.ideaEntry || '', IDEA_C
 const IDEAS = window.MY100_IDEAS || {}, QS = window.MY100_QUESTIONS || [];
 const APP_URL = CFG.appUrl || (location.protocol === 'https:' && !/claude/.test(location.host) ? location.origin + location.pathname.replace(/index\.html$/, '') : '');
 const DEF_TAGS = CFG.hashtags || '#My100 #やりたいこと100';
-const VERSION = '4.3.0';
+const VERSION = '4.4.1';
 const FOLDER = '今年やりたい100のこと';   // 前のバージョンと同じフォルダを使う
 const DATA_FILE = 'data-v4.json';
 const LEGACY_FILE = 'data.json';
@@ -48,7 +48,10 @@ const rel = y => { const c = curY(); return y === c ? '今年' : y === c + 1 ? '
 const BASE_CATS = [['travel', '旅行'], ['hobby', '趣味'], ['study', '学習'], ['work', '仕事'], ['health', '健康'], ['people', '人間関係'], ['shopping', '買い物'], ['life', '生活'], ['beauty', '美容'], ['money', 'お金'], ['other', 'その他']];
 const BASE_IDS = BASE_CATS.map(c => c[0]);
 const CCOL = { travel: ['#dfe9fb', '#4f74c8'], hobby: ['#ece6ff', '#6b5fd6'], study: ['#e6e2fb', '#5d51c9'], work: ['#e3e9f4', '#53627f'], health: ['#e2f1ec', '#3d8a72'], people: ['#f5e6ee', '#a5587a'], shopping: ['#efe8fa', '#7d5cc0'], life: ['#f4efe2', '#8b7444'], beauty: ['#f3e6f5', '#9a5aa8'], money: ['#e8eef6', '#4f6a8f'], other: ['#ecebf2', '#6c6b78'] };
-const catImg = id => `img/cat_${BASE_IDS.includes(id) ? id : 'other'}.jpg`;
+const CATURL = {};
+const PICKS = [...BASE_IDS.map(k => ['cat_' + k, `img/cat_${k}.jpg`]), ...['once', 'habit', 'cert', 'long'].map(k => ['type_' + k, `img/type_${k}.jpg`]), ['unknown', 'img/unknown.jpg'], ['found', 'img/found.jpg'], ['complete', 'img/complete.jpg'], ['hero', 'img/hero.jpg']];
+const catImg = id => { if (CATURL[id]) return CATURL[id]; const c = S.cats && S.cats.find(x => x.id === id); if (c && c.img) { const p = PICKS.find(x => x[0] === c.img); if (p) return p[1]; } return `img/cat_${BASE_IDS.includes(id) ? id : 'other'}.jpg`; };
+async function loadCatImgs() { let ch = false; for (const c of S.cats) { if (c.pid) { const v = await phGet(c.pid); if (v && CATURL[c.id] !== v) { CATURL[c.id] = v; ch = true; } } else if (CATURL[c.id]) { delete CATURL[c.id]; ch = true; } } if (ch) render(); }
 const catName = id => { const c = S.cats.find(x => x.id === id); return c ? c.name : '未分類'; };
 const catCol = id => CCOL[id] || ['#ecebf2', '#6c6b78'];
 const SUGGEST = [[/合格|資格|検定|試験|勉強|学ぶ|講座|英語|読む|本を|読書/, 'study'], [/旅|行く|旅行|海外|温泉|観光|ホテル|キャンプ|登る|見に/, 'travel'], [/仕事|転職|昇進|副業|起業|プレゼン/, 'work'], [/走|ジム|ヨガ|健康|ダイエット|筋トレ|マラソン|歩く|睡眠|運動/, 'health'], [/家族|友達|彼氏|彼女|親|会う|プレゼント|誕生日|サプライズ/, 'people'], [/買う|購入|ほしい|欲しい|手に入れ/, 'shopping'], [/貯金|貯める|投資|万円|節約|お金|NISA/, 'money'], [/美容|ネイル|髪|コスメ|スキンケア|エステ|脱毛/, 'beauty'], [/部屋|引っ越|料理|掃除|家事|インテリア|片付け/, 'life'], [/ライブ|映画|ゲーム|写真|絵|作る|音楽|推し|趣味|陶芸|手芸|ピアノ/, 'hobby']];
@@ -170,7 +173,7 @@ function dropYear(y) { S.years = S.years.filter(v => v !== y); S.yoff[y] = Date.
 const touch = o => { o.u = Date.now(); return o; };
 function hist(g, what, from, to) { g.hist.push({ at: Date.now(), what, from: String(from ?? ''), to: String(to ?? '') }); if (g.hist.length > 80) g.hist.splice(0, g.hist.length - 80); }
 function snap() { undoStack.push(JSON.stringify(S)); if (undoStack.length > 15) undoStack.shift(); }
-function undo() { const u = undoStack.pop(); if (!u) { toast('元に戻せる操作はありません'); return; } const keep = S.photoMap; S = JSON.parse(u); S.photoMap = Object.assign({}, S.photoMap, keep); if (!$('#modal').hidden) closeModal(true); persist(); render(); toast(undoStack.length ? '元に戻しました（もう一度押すと、さらに前へ）' : '元に戻しました', undoStack.length ? undo : null, 'さらに戻す'); }
+function undo() { const u = undoStack.pop(); if (!u) { toast('元に戻せる操作はありません'); return; } const keep = S.photoMap; S = JSON.parse(u); S.photoMap = Object.assign({}, S.photoMap, keep); if (!$('#modal').hidden) closeModal(true); persist(); render(); loadCatImgs(); toast(undoStack.length ? '元に戻しました（もう一度押すと、さらに前へ）' : '元に戻しました', undoStack.length ? undo : null, 'さらに戻す'); }
 function setYear(g, y) {
   const before = planY(g), cy = curY();
   g.years = g.years.filter(m => m.st !== 'in' || m.y === y || (m.y < cy && listMade(m.y) && (m.st = 'moved')));
@@ -194,7 +197,7 @@ async function phLocal(id) { if (pcache[id]) return pcache[id]; const v = db ? a
 async function phSet(id, v) { pcache[id] = v; if (db) await tx('photos', 'readwrite', s => s.put(v, id)); else mem[id] = v; }
 async function phGet(id) { let v = await phLocal(id); if (!v && S.photoMap[id] && hasTok()) { try { const r = await api('files/' + S.photoMap[id] + '?alt=media'); v = await b2d(new Blob([await r.blob()], { type: 'image/jpeg' })); await phSet(id, v); } catch (e) { } } return v; }
 async function phDrop(id) { delete pcache[id]; if (db) await tx('photos', 'readwrite', s => s.delete(id)); else delete mem[id]; if (S.photoMap[id]) { M.trash.push(S.photoMap[id]); delete S.photoMap[id]; saveMeta(); } }
-async function gcPhotos() { if (!db) return; const keys = await tx('photos', 'readonly', s => s.getAllKeys()) || []; const used = new Set([...S.mems.flatMap(m => m.photos || []), ...S.goals.map(g => g.cover).filter(Boolean)]); for (const k of keys) if (!used.has(k)) await phDrop(k); for (const k of Object.keys(S.photoMap)) if (!used.has(k)) { M.trash.push(S.photoMap[k]); delete S.photoMap[k]; } saveMeta(); }
+async function gcPhotos() { if (!db) return; const keys = await tx('photos', 'readonly', s => s.getAllKeys()) || []; const used = new Set([...S.mems.flatMap(m => m.photos || []), ...S.goals.map(g => g.cover).filter(Boolean), ...S.cats.map(c => c.pid).filter(Boolean)]); for (const k of keys) if (!used.has(k)) await phDrop(k); for (const k of Object.keys(S.photoMap)) if (!used.has(k)) { M.trash.push(S.photoMap[k]); delete S.photoMap[k]; } saveMeta(); }
 async function phAll() { if (!db) return { ...mem }; const k = await tx('photos', 'readonly', s => s.getAllKeys()) || []; const v = await tx('photos', 'readonly', s => s.getAll()) || []; const o = {}; k.forEach((x, i) => o[x] = v[i]); return o; }
 let st = null;
 function persist() { if (db) kvSet('data4', clone(S)); clearTimeout(st); if (hasTok()) st = setTimeout(sync, 1500); else if (M.linked) setSync('need'); }
@@ -298,7 +301,7 @@ function catChips(cur, act, list) {
   return `<div class="chips"><button data-act="${act}" data-c="" aria-pressed="${!cur}">すべて</button>${cats.map(c => `<button class="ic" data-act="${act}" data-c="${esc(c.id)}" aria-pressed="${cur === c.id}"><img src="${catImg(c.id)}" alt="">${esc(c.name)}</button>`).join('')}</div>`;
 }
 function vWelcome() {
-  return `<div class="welcome"><img src="img/hero.jpg" alt=""><h2>My100</h2><p>まだ知らない自分に、出会おう。<br>毎年の「やりたいこと100」を登録して、叶えたものを図鑑に集めていくアプリです。</p>
+  return `<div class="welcome"><img src="img/hero.jpg" alt=""><b class="logo" aria-label="My100">my<span>100</span></b><p>まだ知らない自分に、出会おう。<br>毎年の「やりたいこと100」を登録して、叶えたものを図鑑に集めていくアプリです。</p>
   <label class="f" style="text-align:left"><span>ニックネーム（シェア画像にのる名前・あとで変えられる・空でもOK）</span><input id="w_name" maxlength="20" placeholder="例：つきの"></label>
   ${GOOGLE_CLIENT_ID ? `<button class="btn big" data-act="restore">前に使っていた → Googleでログインして戻す</button>` : ''}
   <button class="btn big pri" data-act="startEmpty">はじめる</button>
@@ -813,6 +816,18 @@ async function ctbSend() {
   saveMeta(); closeModal(); toast(ok ? `${ok}件を送りました。ありがとう！` : '送れませんでした。電波を確かめてね');
 }
 
+/* カテゴリーの絵を変える */
+function openCatPick(cid) {
+  const c = S.cats.find(x => x.id === cid); if (!c) return;
+  $('#box').innerHTML = `<div class="sh-h"><h2>「${esc(c.name)}」の絵</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
+  <p class="note" style="margin-top:0">このカテゴリーのカードぜんぶに使われます（1つずつ写真にしたカードは、そのまま）</p>
+  <label class="btn big pri">自分の写真にする<input type="file" accept="image/*" id="cp_file" data-c="${esc(c.id)}" hidden></label>
+  <h3>用意してある絵から選ぶ</h3><div class="cpick">${PICKS.map(([k, src]) => `<button type="button" data-act="catSet" data-c="${esc(c.id)}" data-k="${k}" aria-pressed="${!c.pid && (c.img === k || (!c.img && k === 'cat_' + (BASE_IDS.includes(c.id) ? c.id : 'other')))}"><img src="${src}" alt=""></button>`).join('')}</div>
+  ${c.img || c.pid ? `<button class="btn wide" data-act="catSet" data-c="${esc(c.id)}" data-k="">はじめの絵にもどす</button>` : ''}`;
+  openModal();
+}
+function setCatImg(cid, k, pid) { const c = S.cats.find(x => x.id === cid); if (!c) return; snap(); c.img = k || ''; c.pid = pid || ''; if (!pid) delete CATURL[cid]; touch(c); persist(); loadCatImgs(); render(); openSettings(); toast('カテゴリーの絵を変えました', undo); }
+
 /* カレンダー（.ics） */
 function icsFor() {
   const t = $('#e_t').value.trim() || D.title, d = $('#e_dt').value || ($('#c_e') && $('#c_e').value) || ($('#c_d') && $('#c_d').value);
@@ -893,7 +908,7 @@ function heat(ctx, g, x, y, w, y0, y1, cell) {
   return 7 * (cs + gap);
 }
 async function makeImage(kind, id) {
-  try { await document.fonts.load('700 40px "Zen Kaku Gothic New"'); await document.fonts.load('300 40px Jost'); } catch (e) { }
+  try { await document.fonts.load('700 40px "Zen Kaku Gothic New"'); await document.fonts.load('300 40px Jost'); await document.fonts.load('200 32px Montserrat'); await document.fonts.load('600 32px Montserrat'); } catch (e) { }
   const tpl = kind === 'year' ? ((document.querySelector('input[name=tpl]:checked') || {}).value || 'grid-r') : kind;
   const W = tpl === 'hl' ? 1600 : 1200, H = tpl === 'hl' ? 900 : 1500, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
   const F = '"Zen Kaku Gothic New",sans-serif', J = 'Jost,"Zen Kaku Gothic New",sans-serif';
@@ -956,7 +971,8 @@ async function makeImage(kind, id) {
     }
   }
   ctx.fillStyle = '#8b8a96'; ctx.font = `500 26px ${F}`; ctx.fillText(SN() ? SN() : '', 60, H - 30);
-  ctx.textAlign = 'right'; ctx.font = `500 30px ${J}`; ctx.fillStyle = '#2b2a33'; const brand = 'My100'; ctx.fillText(brand, W - 60, H - 30); const bw = ctx.measureText(brand).width; ctx.font = `400 22px ${F}`; ctx.fillStyle = '#8b8a96'; ctx.fillText(urlOn() ? APP_URL.replace(/^https?:\/\//, '').replace(/\/$/, '') : 'まだ知らない自分に、出会おう。', W - 76 - bw, H - 32); ctx.textAlign = 'left';
+  ctx.textAlign = 'left'; const MF = 'Montserrat,Jost,sans-serif'; ctx.font = `600 32px ${MF}`; const w100 = ctx.measureText('100').width; ctx.font = `200 32px ${MF}`; const wmy = ctx.measureText('my').width; const bw = wmy + w100 + 2, bx = W - 60 - bw;
+  ctx.fillStyle = '#2b2a33'; ctx.fillText('my', bx, H - 30); const lg = ctx.createLinearGradient(bx + wmy, 0, W - 60, 0); lg.addColorStop(0, '#a99bf0'); lg.addColorStop(1, '#7fa7f5'); ctx.fillStyle = lg; ctx.font = `600 32px ${MF}`; ctx.fillText('100', bx + wmy + 2, H - 30); ctx.textAlign = 'right'; ctx.font = `400 22px ${F}`; ctx.fillStyle = '#8b8a96'; ctx.fillText(urlOn() ? APP_URL.replace(/^https?:\/\//, '').replace(/\/$/, '') : 'まだ知らない自分に、出会おう。', W - 76 - bw, H - 32); ctx.textAlign = 'left';
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
   shareFile = new File([blob], 'my100.png', { type: 'image/png' }); if (shareURL) URL.revokeObjectURL(shareURL); shareURL = URL.createObjectURL(blob);
   const can = !!(navigator.canShare && navigator.canShare({ files: [shareFile] }));
@@ -996,7 +1012,7 @@ async function sync(first, retry) {
     if (!M.photoFolderId) M.photoFolderId = await folder('写真', M.folderId);
     saveMeta();
     for (const id of M.trash.splice(0)) { try { await api('files/' + id, { method: 'DELETE' }); } catch (e) { } }
-    for (const m of [...S.mems, ...S.goals.filter(g => g.cover).map(g => ({ gid: g.id, d: '', photos: [g.cover] }))]) for (const p of m.photos || []) { if (S.photoMap[p]) continue; const u = await phLocal(p); if (!u) continue; const g = G(m.gid) || {}; S.photoMap[p] = await upload({ name: `${m.d || today()}_${plain(g.title || '写真').replace(/[\\/:*?"<>|]/g, '').slice(0, 40)}_${p.slice(-5)}.jpg`, parents: [M.photoFolderId] }, d2b(u)); }
+    for (const m of [...S.mems, ...S.goals.filter(g => g.cover).map(g => ({ gid: g.id, d: '', photos: [g.cover] })), ...S.cats.filter(c => c.pid).map(c => ({ gid: '', d: 'cat', photos: [c.pid] }))]) for (const p of m.photos || []) { if (S.photoMap[p]) continue; const u = await phLocal(p); if (!u) continue; const g = G(m.gid) || {}; S.photoMap[p] = await upload({ name: `${m.d || today()}_${plain(g.title || '写真').replace(/[\\/:*?"<>|]/g, '').slice(0, 40)}_${p.slice(-5)}.jpg`, parents: [M.photoFolderId] }, d2b(u)); }
     if (!M.legacyId) M.legacyId = await findFile(LEGACY_FILE, M.folderId);
     if (M.legacyId) { try { const old = await (await api('files/' + M.legacyId + '?alt=media')).json(); if (old && old.items) S = merge(S, old); } catch (e) { if (e.message === '404') M.legacyId = null; } }
     if (!M.dataId) M.dataId = await findFile(DATA_FILE, M.folderId);
@@ -1004,7 +1020,7 @@ async function sync(first, retry) {
     M.dataId = await upload(M.dataId ? {} : { name: DATA_FILE, parents: [M.folderId], description: 'My100 のデータ（v4）' }, new Blob([JSON.stringify(S)], { type: 'application/json' }), M.dataId);
     M.lastSync = Date.now(); saveMeta(); if (db) kvSet('data4', clone(S));
     if (first) { fresh = false; toast(S.goals.length ? 'Googleドライブとつながりました' : 'つながりました。最初のやりたいことを書いてみよう'); }
-    setSync('ok'); render();
+    setSync('ok'); render(); loadCatImgs();
   } catch (e) {
     if (e.message === '404' && !retry) { M.folderId = M.photoFolderId = M.dataId = M.legacyId = null; saveMeta(); syncing = false; return sync(first, true); }
     setSync(e.message === 'auth' ? 'need' : 'err');
@@ -1021,7 +1037,7 @@ function openSettings() {
   <h3 style="margin-top:6px">ニックネーム</h3><div class="g3"><input id="s_name" class="in" maxlength="20" value="${esc(S.name)}" placeholder="例：つきの"><button class="btn sm" data-act="saveName">保存</button></div>
   <h3>年の区切り</h3><div class="seg" style="margin-bottom:4px"><button data-act="ys" data-m="1" aria-pressed="${ys0() === 1}">1月はじまり（2027年）</button><button data-act="ys" data-m="4" aria-pressed="${ys0() === 4}">4月はじまり（2027年度）</button></div><p class="legend">変えても、登録ずみの目標の年はずれません。</p>
   <h3>保存場所</h3>${GOOGLE_CLIENT_ID ? (M.linked ? `<p class="note">Googleドライブの「${FOLDER}」フォルダに保存しています。${last ? '<br>最後の保存：' + last : ''}</p><div class="g2"><button class="btn" data-act="syncNow">今すぐ同期</button><button class="btn" data-act="unlink">つなぎを解除</button></div>` : `<p class="note">いまはこの端末だけ。Googleドライブとつなぐと、機種変更しても戻せます。</p><button class="btn big pri" data-act="connect">Googleドライブとつなぐ</button>`) : `<p class="note">この端末のブラウザに保存しています。機種変更の前にはバックアップを。</p>`}
-  <h3>カテゴリー</h3><div id="catEdit">${S.cats.map(c => `<div class="g3" style="margin-bottom:6px"><img src="${catImg(c.id)}" alt="" style="width:36px;height:36px;border-radius:10px;object-fit:cover"><input class="in" data-catname="${esc(c.id)}" value="${esc(c.name)}" aria-label="カテゴリー名">${c.base ? '' : `<button class="x sm" data-act="rmCat" data-c="${esc(c.id)}" aria-label="消す">×</button>`}</div>`).join('')}</div><div class="g3"><input id="nc" class="in" placeholder="新しいカテゴリー"><button class="btn sm" data-act="addCat">追加</button></div><button class="btn sm" style="margin-top:6px" data-act="saveCats">名前の変更を保存</button>
+  <h3>カテゴリー</h3><p class="legend" style="margin-top:0">絵をタップすると、好きな絵や自分の写真に変えられます</p><div id="catEdit">${S.cats.map(c => `<div class="catrow"><button type="button" class="cimg" data-act="catPick" data-c="${esc(c.id)}" aria-label="${esc(c.name)}の絵を変える"><img src="${catImg(c.id)}" alt=""></button><input class="in" data-catname="${esc(c.id)}" value="${esc(c.name)}" aria-label="カテゴリー名">${c.base ? '' : `<button class="x sm" data-act="rmCat" data-c="${esc(c.id)}" aria-label="消す">×</button>`}</div>`).join('')}</div><div class="g3"><input id="nc" class="in" placeholder="新しいカテゴリー"><button class="btn sm" data-act="addCat">追加</button></div><button class="btn sm" style="margin-top:6px" data-act="saveCats">名前の変更を保存</button>
   <h3>ひみつ</h3><label class="chkl"><input type="checkbox" id="rev" ${V.reveal ? 'checked' : ''}> ひみつの目標と隠した部分を表示する（開き直すと元に戻ります）</label>
   <h3>登録</h3><div class="g2"><button class="btn" data-act="paste">まとめて貼り付け</button><button class="btn" data-act="newYearAsk">年のリストを作る</button><button class="btn" data-act="ideas">アイデアをさがす</button>${IDEA_URL && IDEA_ENTRY ? '<button class="btn" data-act="contribute">みんなのアイデアに協力</button>' : ''}</div>
   <h3>バックアップ</h3><div class="g2"><button class="btn" data-act="exportFile">ファイルに保存</button><button class="btn" data-act="exportCopy">テキストでコピー</button></div>
@@ -1155,7 +1171,9 @@ document.addEventListener('click', async e => {
     case 'settings': openSettings(); break;
     case 'saveName': S.name = $('#s_name').value.trim(); persist(); render(); toast('保存しました'); break;
     case 'ys': { const v = +b.dataset.m; if (v === ys0()) break; if (!(await ask(v === 4 ? '4月はじまり（年度）にしますか？\n登録ずみの目標の年はそのままです。' : '1月はじまりにしますか？', '変える'))) break; S.yearStart = v; V.year = curY(); persist(); closeModal(); render(); toast('年の区切りを変えました'); break; }
-    case 'addCat': { const n = $('#nc').value.trim(); if (!n) break; S.cats.push({ id: 'c_' + uid(), name: n, u: Date.now() }); persist(); openSettings(); toast('カテゴリーを追加しました'); break; }
+    case 'addCat': { const n = $('#nc').value.trim(); if (!n) break; const nc = { id: 'c_' + uid(), name: n, u: Date.now() }; S.cats.push(nc); persist(); closeModal(); openCatPick(nc.id); toast(`「${n}」を作りました。絵を選んでね`); break; }
+    case 'catPick': closeModal(); openCatPick(b.dataset.c); break;
+    case 'catSet': setCatImg(b.dataset.c, b.dataset.k, ''); break;
     case 'saveCats': document.querySelectorAll('[data-catname]').forEach(i => { const c = S.cats.find(x => x.id === i.dataset.catname); if (c && i.value.trim() && c.name !== i.value.trim()) { c.name = i.value.trim(); touch(c); } }); persist(); render(); toast('保存しました'); break;
     case 'rmCat': { const c = S.cats.find(x => x.id === b.dataset.c); if (!c || !(await ask(`カテゴリー「${c.name}」を消しますか？（目標は「なし」になります）`, '消す'))) break; S.goals.forEach(x => { if (x.cat === c.id) { x.cat = ''; touch(x); } }); S.deleted[c.id] = Date.now(); S.cats = S.cats.filter(x => x !== c); persist(); openSettings(); break; }
     case 'feedback': feedback(); break;
@@ -1180,6 +1198,7 @@ document.addEventListener('change', e => {
   const id = e.target.id;
   if (id === 'rev') { V.reveal = e.target.checked; render(); }
   else if (e.target.classList.contains('setdate')) { const h = e.target.closest('[data-id]'), g = h && G(h.dataset.id); if (g && e.target.value) { snap(); g.date = e.target.value; hist(g, '予定日', '', g.date); const y = yearOf(g.date); if (planY(g) !== y) { setYear(g, y); if (y <= curY()) ensureYear(y); } touch(g); persist(); render(); toast(mdw(g.date) + 'にやることにしました', undo); } }
+  else if (id === 'cp_file' && e.target.files[0]) { const cid = e.target.dataset.c; compress(e.target.files[0]).then(async u => { if (!u) return; const pid = 'p' + uid(); await phSet(pid, u); CATURL[cid] = u; setCatImg(cid, '', pid); }); e.target.value = ''; }
   else if (id === 'e_file' && e.target.files.length) { addPhotos([...e.target.files]); e.target.value = ''; }
   else if (id === 'e_cvf' && e.target.files[0]) { compress(e.target.files[0]).then(async u => { if (!u) return; const pid = 'p' + uid(); await phSet(pid, u); added.push(pid); D.cover = pid; renderCov(); }); e.target.value = ''; }
   else if (id === 'h_f') { readTF(); renderTF(); }
@@ -1199,7 +1218,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
   V.year = curY();
   if (GOOGLE_CLIENT_ID) { loadGIS(); setSync(M.linked ? 'need' : 'off'); }
   render();
-  if (!fresh) setTimeout(gcPhotos, 3000);
+  if (!fresh) { loadCatImgs(); setTimeout(gcPhotos, 3000); }
   if (!fresh) { const last = M.lastYear; M.lastYear = curY(); saveMeta(); if (last && curY() > last && !listMade(curY())) openNewYear(curY()); }
   try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
 })();
