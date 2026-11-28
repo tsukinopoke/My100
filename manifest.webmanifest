@@ -1,0 +1,16 @@
+{
+  "name": "今年やりたい100のこと",
+  "short_name": "やりたい100",
+  "description": "毎年の「やりたい100のこと」を、記録して、計画して、ふりかえるアプリ。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1eefb",
+  "theme_color": "#251d5c",
+  "lang": "ja",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
