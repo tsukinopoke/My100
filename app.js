@@ -9,7 +9,7 @@ const IDEA_URL = CFG.ideaFormUrl || '', IDEA_ENTRY = CFG.ideaEntry || '', IDEA_C
 const IDEAS = window.MY100_IDEAS || {}, QS = window.MY100_QUESTIONS || [];
 const APP_URL = CFG.appUrl || (location.protocol === 'https:' && !/claude/.test(location.host) ? location.origin + location.pathname.replace(/index\.html$/, '') : '');
 const DEF_TAGS = CFG.hashtags || '#My100 #やりたいこと100';
-const VERSION = '4.4.1';
+const VERSION = '4.6.0';
 const FOLDER = '今年やりたい100のこと';   // 前のバージョンと同じフォルダを使う
 const DATA_FILE = 'data-v4.json';
 const LEGACY_FILE = 'data.json';
@@ -65,7 +65,7 @@ const MILES = [[10, 'はじまりの光'], [25, 'ひとつめの結晶'], [50, '
 const SEASONS = { '春': [3, 4, 5], '夏': [6, 7, 8], '秋': [9, 10, 11], '冬': [12, 1, 2], '桜': [3, 4], '花火': [7, 8], '紅葉': [10, 11], 'クリスマス': [12], '年末年始': [12, 1] };
 
 /* ========== データ ========== */
-const blank = () => ({ v: 4, name: '', goals: [], logs: [], wins: [], mems: [], cats: BASE_CATS.map(([id, name]) => ({ id, name, base: true, u: 1 })), who: ['ひとり', '友達', '彼氏', '家族'], years: [], yearStart: 1, deleted: {}, photoMap: {}, sample: false, yon: {}, yoff: {} });
+const blank = () => ({ v: 4, name: '', goals: [], logs: [], wins: [], mems: [], cats: BASE_CATS.map(([id, name]) => ({ id, name, base: true, u: 1 })), who: ['ひとり', '友達', '恋人', '家族'], years: [], yearStart: 1, deleted: {}, photoMap: {}, sample: false, yon: {}, yoff: {} });
 let S = blank();
 let M = { sentIdeas: [], linked: false, folderId: null, photoFolderId: null, dataId: null, legacyId: null, lastSync: 0, trash: [], lastYear: null };
 const V = { view: 'home', year: null, sub: 'list', tab: 'todo', cat: '', q: '', fwhen: 'some', scope: 'year', dexCat: '', rv: 'year', reveal: false, swapFrom: null };
@@ -209,21 +209,26 @@ function seed() {
   const y = curY(), p = y - 1, t = today();
   const add = (o, yrs) => { const g = mkGoal(Object.assign({ sample: true }, o)); g.years = yrs.map(v => typeof v === 'number' ? { y: v, st: 'in' } : v); g.regYear = (g.years[0] || { y }).y; S.goals.push(g); return g; };
   const win = (g, date, year) => S.wins.push({ id: uid(), gid: g.id, date, year, u: Date.now() });
-  const g1 = add({ title: '統計検定2級に合格する', cat: 'study', type: 'cert', status: 'doing', cert: { exam: addDays(t, 23), deadline: '' } }, [{ y: p, st: 'moved' }, y]);
-  S.logs.push({ id: uid(), gid: g1.id, d: addDays(t, -3), kind: 'note', t: '過去問1回分', h: 2, u: 1 }, { id: uid(), gid: g1.id, d: addDays(t, -1), kind: 'note', t: '確率分布の復習', h: 1.5, u: 1 });
+  const g1 = add({ title: 'TOEICで800点を取る', cat: 'study', type: 'cert', status: 'doing', cert: { exam: addDays(t, 23), deadline: '' } }, [{ y: p, st: 'moved' }, y]);
+  S.logs.push({ id: uid(), gid: g1.id, d: addDays(t, -3), kind: 'note', t: 'リスニング模試1回分', h: 2, u: 1 }, { id: uid(), gid: g1.id, d: addDays(t, -1), kind: 'note', t: '単語アプリで復習', h: 1, u: 1 });
   const g2 = add({ title: '朝ヨガを習慣にする', cat: 'health', type: 'habit', status: 'ongoing', habit: { freq: 'dows', per: 0, goal: 100, dows: [1, 3, 5], n: 2 } }, [y]);
   for (let n = 1; n < 200; n++) { const d = addDays(t, -n); if ([1, 3, 5].includes(dow(d)) ? (n * 7) % 10 < 8 : (n * 3) % 11 === 0) S.logs.push({ id: 'h_' + g2.id + '_' + d, gid: g2.id, d, kind: 'habit', t: '', u: 1 }); }
   const g4 = add({ title: '寝る前に3行日記', cat: 'life', type: 'habit', status: 'ongoing', habit: { freq: 'day', per: 0, goal: 365, dows: [], n: 2 } }, [y]);
   for (let n = 1; n < 120; n++) { const d = addDays(t, -n); if ((n * 5) % 9 !== 0) S.logs.push({ id: 'h_' + g4.id + '_' + d, gid: g4.id, d, kind: 'habit', t: '', u: 1 }); }
-  const g3 = add({ title: 'コナンを全巻読む', cat: 'hobby', type: 'long', status: 'doing', long: { start: y, end: y + 1, unit: '巻', target: 105, current: 33, steps: [{ id: uid(), t: '全巻セットを買う', done: true }, { id: uid(), t: '50巻まで読む', done: false }] } }, [y]);
-  S.logs.push({ id: uid(), gid: g3.id, d: addDays(t, -5), kind: 'note', t: '||ゆうこ||ちゃんと語りながら一気読み', n: 33, u: 1 });
-  add({ title: '友達と餃子パーティー', cat: 'people', date: addDays(t, 3), budget: 2000, who: ['友達'] }, [y]);
-  add({ title: '京都で桜を見る', cat: 'travel', months: [4], season: '桜', budget: 30000, who: ['彼氏'] }, [y]);
+  const g3 = add({ title: '本を50冊読む', cat: 'hobby', type: 'long', status: 'doing', long: { start: y, end: y, unit: '冊', target: 50, current: 33, steps: [{ id: uid(), t: '20冊読む', done: true }, { id: uid(), t: '40冊読む', done: false }] } }, [y]);
+  S.logs.push({ id: uid(), gid: g3.id, d: addDays(t, -5), kind: 'note', t: '||あや|友達||おすすめの小説が最高だった', n: 33, u: 1 });
+  add({ title: 'ホームパーティーを開く', cat: 'people', date: addDays(t, 3), budget: 3000, who: ['友達'] }, [y]);
+  add({ title: '京都で桜を見る', cat: 'travel', months: [4], season: '桜', budget: 30000, who: ['家族'] }, [y]);
+  add({ title: 'サウナでととのう', cat: 'health', budget: 2000 }, [y]);
+  add({ title: '新しいカメラを買う', cat: 'shopping', budget: 80000 }, [y]);
   const a = add({ title: '陶芸体験をする', cat: 'hobby', status: 'done', spent: 5500, special: true }, [y]); win(a, y + '-06-14', y);
   S.mems.push({ id: uid(), gid: a.id, d: y + '-06-14', text: 'ろくろ、思ったより難しかった。お茶碗が焼き上がるのが楽しみ。', photos: [], u: 1 });
   const b = add({ title: 'ハーフマラソン完走', cat: 'health', status: 'done', spent: 6000 }, [y]); win(b, y + '-03-08', y);
-  const c = add({ title: '推しのライブに行く', cat: 'hobby', status: 'done', spent: 9800 }, [y]); win(c, y + '-08', y);
-  add({ title: '毎月1冊ビジネス書を読む', cat: 'work', status: 'rest' }, [y]);
+  const c = add({ title: '好きなアーティストのライブに行く', cat: 'hobby', status: 'done', spent: 9800 }, [y]); win(c, y + '-08', y);
+  const d1 = add({ title: '星空を見にキャンプへ行く', cat: 'travel', status: 'done', spent: 12000, who: ['友達'] }, [y]); win(d1, y + '-10-12', y);
+  const d2 = add({ title: 'パン作りに挑戦する', cat: 'life', status: 'done', spent: 1500 }, [y]); win(d2, y + '-05-03', y);
+  const d3 = add({ title: '部屋を模様替えする', cat: 'life', status: 'done', spent: 20000 }, [y]); win(d3, y + '-02-20', y);
+  add({ title: 'ギターを練習する', cat: 'hobby', status: 'rest' }, [y]);
   add({ title: '||みか|友達||の誕生日サプライズ', cat: 'people', secret: true, date: addDays(t, 12) }, [y]);
   add({ title: 'ウユニ塩湖に行く', cat: 'travel', budget: 350000 }, [y + 2]);
   add({ title: '一人で海外旅行', cat: 'travel' }, [y + 1]);
@@ -231,7 +236,7 @@ function seed() {
   add({ title: '茶道を習ってみる', cat: 'study' }, []);
   const f = add({ title: '富士山に登る', cat: 'travel', status: 'done', special: true, spent: 15000 }, [p]); win(f, p + '-08-20', p);
   S.mems.push({ id: uid(), gid: f.id, d: p + '-08-20', text: 'ご来光きれいだった', photos: [], u: 1 });
-  const o = add({ title: '沖縄旅行', cat: 'travel', status: 'done', spent: 80000, who: ['彼氏'] }, [p]); win(o, p + '-09', p);
+  const o = add({ title: '沖縄旅行', cat: 'travel', status: 'done', spent: 80000, who: ['家族'] }, [p]); win(o, p + '-09', p);
   add({ title: 'ピアノを再開する', cat: 'hobby', status: 'released' }, [p]);
   S.years = [p, y]; S.sample = true;
 }
@@ -294,20 +299,21 @@ function card(g, y, extra = '') {
     else act = `<button class="b1" data-act="done">できた</button>`;
     act += `<button class="more" data-act="menu" aria-label="ほかの操作">${svg(ICO.more, 3)}</button>`;
   }
-  return `<div class="gc ${s === 'done' ? 'done' : ''} ${EXCL.includes(s) || moved ? 'quiet' : ''} ${extra ? 'wrap' : ''}" data-id="${esc(g.id)}" data-y="${y ?? ''}"><button class="gb" data-act="edit">${thumb(g)}<span class="gtx"><span class="gt">${showT(g)}</span><span class="meta">${tags.join('')}</span>${sub}</span></button><span class="ga">${act}</span>${extra}</div>`;
+  return `<div class="gc ${s === 'done' ? 'done' : ''} ${EXCL.includes(s) || moved ? 'quiet' : ''} ${extra ? 'wrap' : ''}" data-id="${esc(g.id)}" data-y="${y ?? ''}"><button class="gb" data-act="edit">${thumb(g)}<span class="gtx"><span class="gt">${showT(g)}</span><span class="meta">${tags.join('')}</span></span></button><span class="ga">${act}</span>${sub ? `<div class="gsub" data-act="edit">${sub}</div>` : ''}${extra}</div>`;
 }
 function catChips(cur, act, list) {
   const cats = list || S.cats;
   return `<div class="chips"><button data-act="${act}" data-c="" aria-pressed="${!cur}">すべて</button>${cats.map(c => `<button class="ic" data-act="${act}" data-c="${esc(c.id)}" aria-pressed="${cur === c.id}"><img src="${catImg(c.id)}" alt="">${esc(c.name)}</button>`).join('')}</div>`;
 }
 function vWelcome() {
-  return `<div class="welcome"><img src="img/hero.jpg" alt=""><b class="logo" aria-label="My100">my<span>100</span></b><p>まだ知らない自分に、出会おう。<br>毎年の「やりたいこと100」を登録して、叶えたものを図鑑に集めていくアプリです。</p>
+  return `<div class="welcome"><img src="img/hero.jpg" alt="" class="hero"><h2 class="wh">やりたいこと、100個。</h2><p class="wt">まだ知らない自分に、出会おう。</p><p class="wy">まずは${yl(new Date().getMonth() >= 9 ? curY() + 1 : curY())}の100から。毎年続けて、何年分でもためておけます</p>
+  <ol class="steps"><li><b>書く</b><span>やりたいことを100個。思いつかなければアイデア集から選べます</span></li><li><b>叶える</b><span>できたら「できた！」を押すだけ。写真やひとことも残せます</span></li><li><b>集める</b><span>叶えたものが図鑑に集まって、何年分でもふりかえれます</span></li></ol>
   <label class="f" style="text-align:left"><span>ニックネーム（シェア画像にのる名前・あとで変えられる・空でもOK）</span><input id="w_name" maxlength="20" placeholder="例：つきの"></label>
-  ${GOOGLE_CLIENT_ID ? `<button class="btn big" data-act="restore">前に使っていた → Googleでログインして戻す</button>` : ''}
+  ${GOOGLE_CLIENT_ID ? `<button class="btn big" data-act="restore">前に使っていた人（Googleで戻す）</button>` : ''}
   <button class="btn big pri" data-act="startEmpty">はじめる</button>
   <button class="btn big" data-act="startSample">サンプルで試してみる</button>
   <label class="btn big">バックアップファイルから戻す<input type="file" accept=".json,application/json" id="imp" hidden></label>
-  <p class="note" style="margin-top:12px">${GOOGLE_CLIENT_ID ? 'Googleでログインすると、データと写真があなた自身のGoogleドライブに保存されます。' : 'いまはこの端末に保存されます。'}</p></div>`;
+  <p class="note" style="margin-top:12px">${GOOGLE_CLIENT_ID ? 'Googleでログインすると、データと写真があなた自身のGoogleドライブに保存されます。運営者があなたのデータを見ることはありません。' : 'いまはこの端末に保存されます。'}</p><p class="note"><a href="privacy.html" style="color:var(--lav2)">プライバシーポリシー</a>　·　無料で使えます</p></div>`;
 }
 function guideCards() {
   const y = curY(), out = [];
@@ -443,10 +449,10 @@ function tlEntries(from, to, gs) {
 }
 function evHTML(e) {
   const g = e.g, d = e.d.length === 7 ? '' : +e.d.slice(8, 10);
-  if (e.k === 'log') return `<button class="ev sm" data-act="edit" data-id="${esc(g.id)}"><span class="d"><b>${d || '—'}</b></span><span class="x"><b style="font-size:13px">${txt(g.title)}</b><small>${txt(e.l.t)}${e.l.n != null ? ` ${e.l.n}${esc(g.long.unit)}` : ''}${+e.l.h ? ` ${e.l.h}時間` : ''}${e.l.kind === 'try' ? '（挑戦）' : ''}</small></span></button>`;
+  if (e.k === 'log') return `<button class="ev sm" data-act="edit" data-id="${esc(g.id)}"><span class="d"><b>${d || '—'}</b></span><span class="ex"><b style="font-size:13px">${txt(g.title)}</b><small>${txt(e.l.t)}${e.l.n != null ? ` ${e.l.n}${esc(g.long.unit)}` : ''}${+e.l.h ? ` ${e.l.h}時間` : ''}${e.l.kind === 'try' ? '（挑戦）' : ''}</small></span></button>`;
   const ms = e.k === 'win' ? memsOf(g).filter(m => !m.d || m.d === e.d) : [e.m];
   const text = ms.map(m => m.text).filter(Boolean).join('\n'), ph = ms.flatMap(m => m.photos || []);
-  return `<button class="ev" data-act="edit" data-id="${esc(g.id)}"><span class="d"><b>${d || '—'}</b><small>${d ? '日' : ''}</small></span><span class="x"><b>${e.k === 'win' ? '' : '思い出：'}${txt(g.title)}</b>${text ? `<small>${txt(text)}</small>` : ''}${ph.length ? `<span class="ph">${ph.slice(0, 4).map(p => `<img data-pid="${esc(p)}" src="${g.cat ? catImg(g.cat) : typeImg(g.type)}" alt="">`).join('')}</span>` : ''}</span></button>`;
+  return `<button class="ev" data-act="edit" data-id="${esc(g.id)}"><span class="d"><b>${d || '—'}</b><small>${d ? '日' : ''}</small></span><span class="ex"><b>${e.k === 'win' ? '' : '思い出：'}${txt(g.title)}</b>${text ? `<small>${txt(text)}</small>` : ''}${ph.length ? `<span class="eph">${ph.slice(0, 4).map(p => `<img data-pid="${esc(p)}" src="${g.cat ? catImg(g.cat) : typeImg(g.type)}" alt="">`).join('')}</span>` : ''}</span></button>`;
 }
 function vReview() {
   const seg = `<div class="seg">${[['year', 'YEAR'], ['life', 'LIFE'], ['journey', 'JOURNEY']].map(([k, l]) => `<button data-act="rv" data-s="${k}" aria-pressed="${V.rv === k}">${l}</button>`).join('')}</div>`;
@@ -476,8 +482,8 @@ function vLife() {
   const mx = Math.max(1, ...cs.map(x => x.w.length));
   return `<p class="sub">これまでの経験を、カテゴリーごとに。${ys.length ? `${ys[0]}〜${ys[ys.length - 1]}` : ''}</p>
   ${cs.length ? cs.map(x => `<details class="fold panel" style="padding:8px 14px;margin-top:8px"><summary style="color:var(--ink)"><span class="rl" style="flex:1"><img src="${x.c.id ? catImg(x.c.id) : 'img/type_once.jpg'}" alt="">${esc(x.c.name)}</span><span class="nf" style="font-size:20px">${x.w.length}</span></summary>
-  <div class="row" style="padding-top:0"><span class="legend" style="margin:0">年ごと</span><span class="tr"><i style="width:${x.w.length / mx * 100}%"></i></span><span class="num">${ys.map(y => `${String(y).slice(2)}:${x.w.filter(w => w.year === y).length}`).join(' ')}</span></div>
-  <div class="list" style="margin:6px 0 4px">${x.w.sort((a, b) => b.year - a.year).map(w => { const g = G(w.gid); return `<button class="ev sm" data-act="edit" data-id="${esc(g.id)}"><span class="d"><b class="nf" style="font-size:14px">${w.year}</b></span><span class="x"><b style="font-size:13.5px">${showT(g)}</b><small>${fmtD(w.date)}</small></span></button>`; }).join('')}</div></details>`).join('') : '<div class="empty"><img src="img/unknown.jpg" alt="">まだ「できた」がありません</div>'}`;
+  <div class="row" style="padding-top:0"><span class="legend" style="margin:0">年ごと</span><span class="tr"><i style="width:${x.w.length / mx * 100}%"></i></span><span class="num">${ys.filter(y => x.w.some(w => w.year === y)).map(y => `${y}年 ${x.w.filter(w => w.year === y).length}`).join('・')}</span></div>
+  <div class="list" style="margin:6px 0 4px">${x.w.sort((a, b) => b.year - a.year).map(w => { const g = G(w.gid); return `<button class="ev sm" data-act="edit" data-id="${esc(g.id)}"><span class="d"><b class="nf" style="font-size:14px">${w.year}</b></span><span class="ex"><b style="font-size:13.5px">${showT(g)}</b><small>${fmtD(w.date)}</small></span></button>`; }).join('')}</div></details>`).join('') : '<div class="empty"><img src="img/unknown.jpg" alt="">まだ「できた」がありません</div>'}`;
 }
 function vJourney() {
   const W = S.wins.filter(w => G(w.gid)).length, hd = S.logs.filter(l => l.kind === 'habit').length;
@@ -570,7 +576,7 @@ function openLog(g) {
   $('#box').innerHTML = `<div class="sh-h"><h2>記録をつける</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div><p style="font-weight:700;margin:2px 0">${txt(g.title)}</p>
   ${isL ? `<div class="f"><span>いまどこまで？</span><div class="g3"><button type="button" class="btn" data-act="lstep" data-n="-1" aria-label="へらす">−</button><input id="l_n" class="in nf" style="text-align:center;font-size:22px" type="number" inputmode="numeric" value="${+g.long.current || 0}"><span style="white-space:nowrap;color:var(--mut)">${+g.long.target ? '/ ' + g.long.target : ''}${esc(g.long.unit)}</span><button type="button" class="btn" data-act="lstep" data-n="1" aria-label="ふやす">＋</button></div></div>` : ''}
   ${isC ? `<label class="f"><span>勉強した時間（時間）</span><input id="l_h" type="number" inputmode="decimal" step="0.5" min="0" placeholder="例：1.5"></label>` : ''}
-  <label class="f"><span>${isH ? 'ひとこと（任意）' : 'なにをした？（任意）'}</span><input id="l_t" placeholder="${isC ? '例：過去問1回分' : isL ? '例：全巻そろえた' : isH ? '例：20分できた' : '例：予約した'}"></label>
+  <label class="f"><span>${isH ? 'ひとこと（任意）' : 'なにをした？（任意）'}</span><input id="l_t" placeholder="${isC ? '例：模試1回分' : isL ? '例：全巻そろえた' : isH ? '例：20分できた' : '例：予約した'}"></label>
   <label class="f"><span>日にち</span><input type="date" id="l_d" value="${today()}"></label>
   ${isH ? '<p class="legend" style="margin:6px 0 0">この日を「やった日」にもします</p>' : ''}
   <div class="f"><span>写真（任意）</span><div class="ph" id="e_ph"></div><label class="btn sm">写真を選ぶ<input type="file" accept="image/*" multiple id="e_file" hidden></label></div>
@@ -625,7 +631,7 @@ function openEdit(g, def = {}) {
   const c = curY(), py = planY(D), yrs = [...new Set([...allYears().filter(y => y < c), ...Array.from({ length: 11 }, (_, i) => c + i), ...(py != null ? [py] : [])])].sort((a, b) => a - b);
   const w = winOf(D);
   $('#box').innerHTML = `<div class="sh-h"><h2>${isNew ? 'やりたいことを追加' : 'くわしく'}</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
-  <div class="f"><span>やりたいこと</span><input id="e_t" value="${esc(D.title)}" placeholder="例：統計検定2級に合格する" autocomplete="off"><button type="button" class="btn sm" style="margin-top:6px" data-act="hideSel" data-for="e_t">${svg(ICO.lock)}選んだ部分を隠す</button><p class="legend" id="e_prev" style="margin:6px 0 0">${/\|\|/.test(D.title) ? 'シェアでの見え方：' + esc(mask(D.title)) : ''}</p></div>
+  <div class="f"><span>やりたいこと</span><input id="e_t" value="${esc(D.title)}" placeholder="例：TOEICで800点を取る" autocomplete="off"><button type="button" class="btn sm" style="margin-top:6px" data-act="hideSel" data-for="e_t">${svg(ICO.lock)}選んだ部分を隠す</button><p class="legend" id="e_prev" style="margin:6px 0 0">${/\|\|/.test(D.title) ? 'シェアでの見え方：' + esc(mask(D.title)) : ''}</p></div>
   <div class="f"><span>カードの絵（自分の写真にも変えられる）</span><div class="cov" id="e_cov"></div></div>
   <div class="f"><span>どんな目標？</span><div class="tiles" id="e_ty">${Object.entries(TYPES).map(([k, [l]]) => `<button type="button" data-act="ty" data-t="${k}" aria-pressed="${D.type === k}"><img src="${typeImg(k)}" alt="">${l}</button>`).join('')}</div><p class="legend" id="e_tyd" style="margin:6px 0 0">${TYPES[D.type][1]}</p></div>
   <div id="e_tf"></div>
@@ -860,10 +866,10 @@ function pick() {
 let shareURL = null, shareFile = null, SHK = null;
 const SN = () => { const e = $('#sh_name'); return e && e.checked && S.name ? S.name : ''; }, SNo = () => SN() ? SN() + 'の' : '';
 const shOpt = id => { const e = $('#' + id); return e ? e.checked : false; };
-const TPLS = [['grid-r', '結果発表', '100マスで、できたものがわかる'], ['grid-p', '宣言', '「この100をやる」'], ['hl', 'ハイライト', '数字と最近の発見（横長）'], ['habit', '続けていること', '習慣だけ。やった日のカレンダーつき']];
+const TPLS = [['grid-m', '途中経過', 'いまどこまでできたか（今日の日付つき）'], ['grid-r', '結果発表', '100マスで、できたものがわかる'], ['grid-p', '宣言', '「この100をやる」'], ['hl', 'ハイライト', '数字と最近の発見（横長）'], ['habit', '続けていること', '習慣だけ。やった日のカレンダーつき']];
 function openShare(kind, id) {
   const hasH = yGoals(V.year).some(g => g.type === 'habit' && !g.secret);
-  const def = V.year > curY() ? 'grid-p' : 'grid-r';
+  const def = V.year > curY() ? 'grid-p' : V.year === curY() ? 'grid-m' : 'grid-r';
   $('#box').innerHTML = `<div class="sh-h"><h2>シェアする</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div><p class="note">ひみつの目標と、隠した部分（●●●）は出ません。</p>
   ${kind === 'year' ? `<div class="tpls">${TPLS.filter(t => t[0] !== 'habit' || hasH).map(([k, l, d]) => `<label class="tpl"><input type="radio" name="tpl" value="${k}" ${k === def ? 'checked' : ''}><b>${l}</b><small>${d}</small></label>`).join('')}</div>` : ''}
   <label class="chkl"><input type="checkbox" id="sh_name" ${S.name ? 'checked' : 'disabled'}> 名前をのせる${S.name ? `（${esc(S.name)}）` : '（設定でニックネームを入れると使えます）'}</label>
@@ -880,7 +886,7 @@ function postText(kind, id) {
   if (kind === 'item') { const g = G(id), w = winOf(g); t = `「${mask(g.title)}」${w && w.date ? fmtD(w.date) + 'に' : ''}できた！`; }
   else if (kind === 'habit1') { const g = G(id), h = habitStat(g); t = `「${mask(g.title)}」合計${h.total}日、続いてます（${runTxt(g, h)}）`; }
   else { const y = V.year, st = yStat(y), tpl = (document.querySelector('input[name=tpl]:checked') || {}).value;
-    t = tpl === 'grid-p' ? `${SN() ? SN() + 'は' : ''}${yl(y)}、この${st.n}個をやる。` : tpl === 'habit' ? `${SNo()}${yl(y)}、続けていること` : `${SNo()}${yl(y)}のMy100、${st.n}個中${st.done}個できた！`; }
+    t = tpl === 'grid-p' ? `${SN() ? SN() + 'は' : ''}${yl(y)}、この${st.n}個をやる。` : tpl === 'grid-m' ? `${SNo()}${yl(y)}のMy100、いま${st.done}個できた（${st.n}個中・${+today().slice(5, 7)}月${+today().slice(8, 10)}日時点）` : tpl === 'habit' ? `${SNo()}${yl(y)}、続けていること` : `${SNo()}${yl(y)}のMy100、${st.n}個中${st.done}個できた！`; }
   return [t, tags(), urlOn() ? APP_URL : ''].filter(Boolean).join('\n');
 }
 function shareText(kind, id) {
@@ -956,9 +962,9 @@ async function makeImage(kind, id) {
       for (let k = 0; k < rec.length; k++) { const g = rec[k], by = 150 + k * 240; ctx.fillStyle = '#fff'; rr(ctx, 900, by, 640, 210, 32); ctx.fill(); const im = await loadImg(g.cat ? catImg(g.cat) : typeImg(g.type)); if (im) cover(ctx, im, 916, by + 16, 178, 178, 22); ctx.fillStyle = '#8b8a96'; ctx.font = `400 24px ${F}`; ctx.fillText(catName(g.cat), 1120, by + 60); ctx.fillStyle = '#2b2a33'; ctx.font = `700 34px ${F}`; let ty = by + 110; wrapT(ctx, mask(g.title), 400).slice(0, 2).forEach(l => { ctx.fillText(l, 1120, ty); ty += 44; }); }
     } else {
       if (found) { ctx.globalAlpha = .85; cover(ctx, found, -300, 0, W + 600, 420, 0); ctx.globalAlpha = 1; const f = ctx.createLinearGradient(0, 260, 0, 420); f.addColorStop(0, 'rgba(248,248,250,0)'); f.addColorStop(1, '#f8f8fa'); ctx.fillStyle = f; ctx.fillRect(0, 260, W, 160); }
-      badge(ctx, F, `${SNo()}${yl(y)}のやりたいこと100`, plan ? '宣言' : '結果発表', 56, 40); ctx.fillStyle = '#2b2a33';
+      badge(ctx, F, `${SNo()}${yl(y)}のやりたいこと100`, plan ? '宣言' : tpl === 'grid-m' ? '途中経過' : '結果発表', 56, 40); ctx.fillStyle = '#2b2a33';
       if (plan) { ctx.font = `700 84px ${F}`; ctx.fillText(`${yl(y)}は、`, 60, 200); ctx.fillText('この100をやる。', 60, 300); ctx.font = `500 32px ${F}`; ctx.fillStyle = '#6c6b78'; ctx.fillText(`いま ${s.n}個 登録　·　まだ知らない自分に、出会いにいく。`, 64, 362); }
-      else { ctx.font = `300 190px ${J}`; ctx.fillText(String(s.done), 56, 300); const nw = ctx.measureText(String(s.done)).width; ctx.font = `300 60px ${J}`; ctx.fillStyle = '#6c6b78'; ctx.fillText(`/ ${s.n}`, 76 + nw, 300); ctx.font = `500 32px ${F}`; ctx.fillText(`できた！　達成率 ${s.rate}%`, 64, 360); }
+      else { ctx.font = `300 190px ${J}`; ctx.fillText(String(s.done), 56, 300); const nw = ctx.measureText(String(s.done)).width; ctx.font = `300 60px ${J}`; ctx.fillStyle = '#6c6b78'; ctx.fillText(`/ ${s.n}`, 76 + nw, 300); ctx.font = `500 32px ${F}`; ctx.fillText(tpl === 'grid-m' ? `いまここまで　達成率 ${s.rate}%（${+today().slice(5, 7)}月${+today().slice(8, 10)}日時点）` : `できた！　達成率 ${s.rate}%`, 64, 360); }
       const N = Math.min(100, Math.max(100, L.length)), cols = 4, rows = 25, gx = 48, gy = 430, cw = (W - gx * 2) / cols, ch = (H - gy - 74) / rows;
       for (let k = 0; k < N; k++) { const g = L[k], cx = gx + Math.floor(k / rows) * cw, cy = gy + (k % rows) * ch, dn = g && g.status === 'done' && !plan, q = g && EXCL.includes(g.status);
         if (dn) { const gr = ctx.createLinearGradient(cx, 0, cx + cw, 0); gr.addColorStop(0, '#efeaff'); gr.addColorStop(1, '#e6efff'); ctx.fillStyle = gr; rr(ctx, cx + 3, cy + 3, cw - 6, ch - 6, ch / 2 - 3); ctx.fill(); }
