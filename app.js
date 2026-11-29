@@ -9,7 +9,7 @@ const IDEA_URL = CFG.ideaFormUrl || '', IDEA_ENTRY = CFG.ideaEntry || '', IDEA_C
 const IDEAS = window.MY100_IDEAS || {}, QS = window.MY100_QUESTIONS || [];
 const APP_URL = CFG.appUrl || (location.protocol === 'https:' && !/claude/.test(location.host) ? location.origin + location.pathname.replace(/index\.html$/, '') : '');
 const DEF_TAGS = CFG.hashtags || '#My100 #やりたいこと100';
-const VERSION = '4.12.1';
+const VERSION = '4.13.0';
 const FOLDER = '今年やりたい100のこと';   // 前のバージョンと同じフォルダを使う
 const DATA_FILE = 'data-v4.json';
 const LEGACY_FILE = 'data.json';
@@ -247,6 +247,7 @@ function render() {
   applyUI();
   const navV = V.view === 'future' ? 'list' : V.view; document.querySelectorAll('#nav button').forEach(b => { if (b.dataset.v === navV) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   ['#nav', '#fab', '#hact'].forEach(s => $(s).classList.toggle('hide', fresh));
+  if (SIMPLE() && V.view === 'list' && V.sub === 'list') $('#fab').classList.add('hide');
   renderSync();
   const showYears = !fresh && (V.view === 'list' || V.view === 'future' || (V.view === 'dex' && V.scope === 'year') || (V.view === 'review' && V.rv === 'year'));
   $('#years').classList.toggle('hide', !showYears);
@@ -1205,7 +1206,23 @@ async function makeImage(kind, id) {
 let tok = null, tokExp = 0, tokenClient = null, syncState = 'off', syncing = false, again = false;
 const hasTok = () => !!tok && Date.now() < tokExp;
 function loadGIS() { if (!GOOGLE_CLIENT_ID) return; const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => { try { tokenClient = google.accounts.oauth2.initTokenClient({ client_id: GOOGLE_CLIENT_ID, scope: 'https://www.googleapis.com/auth/drive.file', callback: onToken, error_callback: () => setSync(M.linked ? 'need' : 'off') }); } catch (e) { } }; document.head.appendChild(s); }
-function connect() { if (!GOOGLE_CLIENT_ID) { toast('Googleの設定（config.js）がまだ入っていません'); return; } if (!tokenClient) { toast('Googleの準備中です。少し待ってもう一度押してね'); return; } tokenClient.requestAccessToken({ prompt: M.linked ? '' : 'consent' }); }
+function connect() { if (/Line\/|FBAN|FBAV|Instagram|MicroMessenger|Twitter|Discord/i.test(navigator.userAgent)) { ask('アプリの中で開いたページでは、Googleのログインがうまく動きません。メニューから「Safariで開く」（Androidは「Chromeで開く」）を選んでから、もう一度押してください。', 'わかった'); return; } if (!GOOGLE_CLIENT_ID) { toast('Googleの設定（config.js）がまだ入っていません'); return; } if (REDIRECT_LOGIN) { connectRedirect(); return; } if (!tokenClient) { toast('Googleの準備中です。少し待ってもう一度押してね'); return; } tokenClient.requestAccessToken({ prompt: M.linked ? '' : 'consent' }); }
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const REDIRECT_LOGIN = !!CFG.loginRedirect && !!APP_URL && IOS;
+function connectRedirect() {
+  const st = uid(); try { localStorage.setItem('my100_oauth', st); } catch (e) { }
+  const q = { client_id: GOOGLE_CLIENT_ID, redirect_uri: APP_URL, response_type: 'token', scope: 'https://www.googleapis.com/auth/drive.file', include_granted_scopes: 'true', state: st };
+  if (!M.linked) q.prompt = 'consent';
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams(q).toString();
+}
+function takeRedirectToken() {
+  if (!/access_token=|error=/.test(location.hash)) return null;
+  const h = new URLSearchParams(location.hash.slice(1)); let st = null; try { st = localStorage.getItem('my100_oauth'); localStorage.removeItem('my100_oauth'); } catch (e) { }
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+  if (h.get('error')) { toast('Googleのログインをやめました'); return null; }
+  if (!st || h.get('state') !== st) return null;
+  return { access_token: h.get('access_token'), expires_in: h.get('expires_in') };
+}
 function onToken(r) { if (!r || r.error) { setSync(M.linked ? 'need' : 'off'); return; } tok = r.access_token; tokExp = Date.now() + ((+r.expires_in || 3600) - 60) * 1000; M.linked = true; saveMeta(); sync(true); }
 async function api(path, opt = {}) { if (!hasTok()) throw new Error('auth'); const r = await fetch((path.startsWith('http') ? '' : 'https://www.googleapis.com/drive/v3/') + path, { ...opt, headers: { Authorization: 'Bearer ' + tok, ...(opt.headers || {}) } }); if (r.status === 401) { tok = null; throw new Error('auth'); } if (r.status === 404) throw new Error('404'); if (!r.ok) throw new Error('http' + r.status); return r; }
 const qs = s => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
@@ -1473,8 +1490,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
   else if (d3 && d3.items) { S = migrate(d3); if (db) kvSet('data4', clone(S)); toast('新しいMy100にデータを引っ越しました'); }
   else fresh = true;
   V.year = curY();
+  const rt = GOOGLE_CLIENT_ID ? takeRedirectToken() : null;
   if (GOOGLE_CLIENT_ID) { loadGIS(); setSync(M.linked ? 'need' : 'off'); }
   render();
+  if (rt) onToken(rt);
   if (!fresh) { loadCatImgs(); setTimeout(gcPhotos, 3000); }
   if (!fresh) { const last = M.lastYear; M.lastYear = curY(); saveMeta(); if (last && curY() > last && !listMade(curY())) openNewYear(curY()); }
   try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }

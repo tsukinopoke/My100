@@ -8,6 +8,8 @@ window.MY100_CONFIG = {
   feedbackEnvEntry: 'entry.1115767439',
   // 「みんなのアイデアに協力」用の Google フォーム（…/formResponse で終わるURL）と、項目ID。空なら機能は出ません
   // アプリのURL（シェアにのせる）とおすすめのハッシュタグ
+  // iPhoneでのログインを、別ウィンドウではなく画面ごと切りかえる方式にする（Google Cloudの「承認済みのリダイレクトURI」に appUrl を登録してから true に）
+  loginRedirect: true,
   appUrl: 'https://tsukinopoke.github.io/My100/',
   hashtags: '#My100 #やりたいこと100',
   ideaFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSf67B-unTocN15G5p66unVvHVhuPGGgNcwB_YiVbAfxiwj_MA/formResponse',
