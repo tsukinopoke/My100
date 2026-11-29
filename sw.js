@@ -1,6 +1,6 @@
 // オフラインでも開けるようにする仕組み（ネット優先。つながらないときは保存しておいた画面を使う）
-const CACHE = 'my100-v17';
-const SHELL = ['./', './index.html', './config.js', './app.js', './ideas.js', './img/found.jpg', './img/hero.jpg', './img/unknown.jpg', './img/logo.jpg', './manifest.webmanifest', './icon-192.png', './icon-512.png', './privacy.html'];
+const CACHE = 'my100-v30';
+const SHELL = ['./', './index.html', './config.js', './app.js', './ideas.js', './img/found.jpg', './img/hero.jpg', './img/cat_outing.jpg', './img/unknown.jpg', './img/logo.jpg', './manifest.webmanifest', './icon-192.png', './icon-512.png', './privacy.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));

@@ -133,7 +133,7 @@ details.fold summary::-webkit-details-marker{display:none}
 details.fold summary::before{content:"＋";color:var(--lav2)}
 details.fold[open] summary::before{content:"−"}
 .dex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-@media(min-width:620px){.dex{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:620px){.dex{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .dc{display:block;text-align:start;padding:0;border-radius:16px;border:1px solid var(--line);background:#fff;overflow:hidden}
 .dc.sp{border:0;padding:1.5px;background:linear-gradient(125deg,#e4d9ff,#c9dcff 40%,#ffffff 55%,#d7cdfb)}
 .dc.sp>div{border-radius:14.5px;background:#fff;overflow:hidden}
@@ -190,7 +190,7 @@ details.fold[open] summary::before{content:"−"}
 .fy h3 .btn{margin-left:auto}
 .mv{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:0 0 2px 63px}
 .gc.wrap{flex-wrap:wrap}
-.nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:5px;border-radius:22px;background:rgba(255,255,255,.88);border:1px solid #e6e5ec;box-shadow:0 10px 28px rgba(90,90,140,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:5}
+.nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px;border-radius:22px;background:rgba(255,255,255,.88);border:1px solid #e6e5ec;box-shadow:0 10px 28px rgba(90,90,140,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:5}
 .nav button{min-height:54px;border:0;border-radius:16px;background:transparent;font-size:11px;color:var(--mut);display:grid;place-items:center;gap:1px;padding:4px 0}
 .nav svg{width:21px;height:21px}
 .nav button[aria-current=page]{background:var(--ink);color:#fff;font-weight:700}
@@ -341,26 +341,135 @@ td.n,th.n{text-align:right;white-space:nowrap;font-family:Jost,sans-serif}
 .pick svg{width:17px;height:17px;flex:none}
 .btn.sm{white-space:nowrap}
 .f .g3 .btn{white-space:nowrap}
-body:has(#modal:not([hidden])) .toast{top:calc(12px + env(safe-area-inset-top));bottom:auto;z-index:100}
+body:has(#modal:not([hidden])) .toast{top:calc(12px + env(safe-area-inset-top));bottom:auto;z-index:100;pointer-events:none;opacity:.96}
+body:has(#modal:not([hidden])) .toast button{pointer-events:auto}
 .row .num{white-space:normal;text-align:right;line-height:1.4}
+.lnk{background:none;border:0;padding:6px 2px;color:var(--lav2);font-weight:700;font-size:14px;cursor:pointer;min-height:40px}
+.welcome .lnk{display:block;margin:0 auto}
+.opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;padding:18px 18px 16px;margin-top:12px;border-radius:20px;border:1.5px solid var(--line2);background:#fff;cursor:pointer;position:relative}
+.opt b{font-size:17px}
+.opt span{font-size:13px;color:var(--mut2);line-height:1.5}
+.opt.rec{border-color:var(--lav);background:linear-gradient(135deg,#f3efff,#eef4ff);box-shadow:0 8px 22px rgba(93,81,201,.12)}
+.opt .badge{position:absolute;top:-10px;right:14px;background:var(--ink);color:#fff;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:99px}
+.tip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(135deg,#f1edff,#eaf2ff);border:1.5px solid #d9d1fb;border-radius:18px;padding:12px 14px;margin:0 0 12px}
+.tip p{flex:1 1 200px;margin:0;font-size:13.5px;line-height:1.6}
+.tip .tn{font:500 13px Jost,sans-serif;color:var(--lav2);background:#fff;border-radius:99px;padding:2px 9px}
+.hint{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;padding:2px 2px 10px;color:var(--mut);font-size:13px;cursor:pointer;text-align:left}
+.hint svg{width:16px;height:16px;color:var(--lav2);flex:none}
+.hint b{color:var(--lav2)}
+.views{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:18px 0 6px}
+.views>span{font-size:12.5px;color:var(--mut);margin-right:2px}
+.views .btn svg{width:15px;height:15px}
+.subhead{margin-top:-4px}
+.subhead .lnk{padding-left:0}
+.acts small{display:block}
+.hact{display:flex;gap:6px}
+.sheet.tourbox{padding:0;overflow:hidden}
+.tour{display:flex;flex-direction:column;min-height:min(640px,86vh);padding:16px 20px calc(18px + env(safe-area-inset-bottom))}
+.tbar{display:flex;align-items:center;justify-content:space-between;min-height:40px}
+.tdots{display:flex;gap:6px}
+.tdots i{width:7px;height:7px;border-radius:9px;background:#dcdbe5;transition:width .2s}
+.tdots i.on{width:22px;background:linear-gradient(90deg,#a99bf0,#7fa7f5)}
+.tour .timg{width:100%;aspect-ratio:1.45;object-fit:cover;border-radius:22px;margin:8px 0 18px;background:#f1eff9}
+.tour h2{font-size:22px;line-height:1.4;margin:0 0 10px}
+.tour p{font-size:14.5px;line-height:1.75;color:var(--mut2);margin:0}
+.tour .tbody{flex:1}
+.tnav{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:18px}
+.ttypes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 16px}
+.ttypes div{text-align:center;font-size:12px;font-weight:700}
+.ttypes img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;margin-bottom:4px}
+.tlist{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.tlist li{font-size:13.5px;line-height:1.6;color:var(--mut2);padding-left:16px;position:relative}
+.tlist li:before{content:'';position:absolute;left:2px;top:.7em;width:6px;height:6px;border-radius:9px;background:var(--lav)}
+.tlist b{color:var(--ink)}
+.help h3{display:flex;align-items:center;gap:8px}
+.help h3 img{width:28px;height:28px;border-radius:8px;object-fit:cover}
+.qa2{border-bottom:1px solid var(--line)}
+.qa2 summary{padding:13px 4px;font-weight:700;font-size:14.5px;color:var(--ink);cursor:pointer}
+.qa2 p{margin:0 4px 14px;font-size:13.5px;line-height:1.7;color:var(--mut2)}
+body.simple #nav [data-v=home]{display:none}
+body.simple .nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sp1{margin-bottom:12px}
+details.adv>summary{font-size:14px}
+details.rec{margin-top:16px}
+.phead{margin:2px 0 12px}
+.phead h1{font-size:22px;line-height:1.35;margin:0;letter-spacing:.02em}
+.phead p{margin:3px 0 0;font-size:13px;color:var(--mut2)}
+.b1 svg{width:14px;height:14px;margin-right:3px;vertical-align:-2px}
+.ybar{display:flex;align-items:center;gap:6px;flex:1 1 100%;width:100%}
+.yarr{flex:none;width:44px;height:44px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.85);font-size:22px;color:var(--ink);line-height:1}
+.yarr[disabled]{opacity:.3}
+.ycur{flex:1;display:flex;align-items:baseline;justify-content:center;gap:8px;height:44px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.85);color:var(--ink)}
+.ycur b{font:600 17px Jost,"Zen Kaku Gothic New",sans-serif}
+.ycur small{font-size:12px;color:var(--mut)}
+.ycur .ydn{font-size:11px;color:var(--mut)}
+.ylist{display:grid;gap:6px;margin-bottom:12px}
+.yrow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;min-height:52px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:#fff;text-align:left}
+.yrow b{font:600 17px Jost,"Zen Kaku Gothic New",sans-serif}
+.yrow small{color:var(--mut);font-size:12px}
+.yrow span{font-size:12.5px;color:var(--mut2)}
+.yrow.on{border:2px solid var(--lav);background:#f4f1ff}
+.yrow.now small{justify-self:start;background:var(--ink);color:#fff;padding:2px 8px;border-radius:99px;font-weight:700}
+.ysep{margin:10px 2px 0;font-size:12px;color:var(--mut);font-weight:700}
+#main .gc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lpghost{position:fixed;z-index:60;pointer-events:none;box-shadow:0 18px 40px rgba(43,42,51,.25);transform:scale(1.03) rotate(-1deg);opacity:.95}
+.lpsrc{opacity:.3}
+#dropbar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:55;max-width:560px;margin:0 auto;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line2);border-radius:22px;padding:10px 10px 6px;box-shadow:0 12px 34px rgba(43,42,51,.22);text-align:center}
+#dropbar p{margin:0 0 8px;font-size:12.5px;font-weight:700;color:var(--mut2)}
+#dropbar>div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.dz{min-height:64px;border-radius:14px;border:2px dashed var(--line2);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.dz b{font-size:14px}
+.dz small{font-size:10.5px;color:var(--mut)}
+.dz.cur{border-style:solid;border-color:var(--line);opacity:.5}
+.dz.hov{border-style:solid;border-color:var(--lav2);background:#efeaff;transform:scale(1.05)}
+body.lpon .nav,body.lpon .fab{visibility:hidden}
+@keyframes flashin{0%{transform:translateY(-8px);box-shadow:0 0 0 3px var(--lav)}100%{transform:none;box-shadow:0 4px 14px rgba(90,90,140,.05)}}
+.gc.flash{animation:flashin 1.2s ease-out}
+.wcount{display:flex;align-items:baseline;gap:8px;margin:0 0 10px}
+.wcount b{font:300 44px/1 Jost,sans-serif}
+.wcount span{color:var(--mut);font-size:13px}
+.wlist{display:grid;gap:4px;margin-top:8px}
+.wlist div{display:flex;align-items:center;gap:8px;font-size:14px;padding:6px 10px;border-radius:10px;background:#f4f2fb}
+.wlist div svg{width:14px;height:14px;color:var(--lav2);flex:none}
+.wlist div.new{animation:flashin 1s ease-out}
+.wlist small{color:var(--mut);padding-left:10px}
+.ichips{display:flex;flex-wrap:wrap;gap:6px}
+.ichip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 4px;border-radius:999px;border:1px solid var(--line2);background:#fff;font-size:13.5px}
+.ichip img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.addbig{min-height:52px;border:1.5px dashed var(--lav);color:var(--lav2);background:rgba(255,255,255,.7);margin:0 0 12px}
+.addbig svg{width:18px;height:18px}
+.wall{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:0 10px;background:#fff}
+.wall summary{font-size:13.5px}
+.wscroll{max-height:230px;overflow:auto;display:flex!important;flex-direction:column;gap:3px;padding-bottom:8px}
+.wscroll>div{width:100%;flex:none;flex-direction:row!important}
+.wscroll div{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:6px 8px;border-radius:9px;background:#f7f6fb}
+.wscroll div.new{animation:flashin 1s ease-out;background:#efeaff}
+.wscroll i{width:8px;height:8px;border-radius:9px;background:var(--lav);flex:none;margin:0 3px}
+.wscroll svg{width:14px;height:14px;color:var(--lav2);flex:none}
+.wscroll span{flex:1;min-width:0}
+.wscroll em{font-style:normal;font-size:11px;color:var(--mut);flex:none}
+.balrow{display:flex;flex-wrap:wrap;gap:6px}
+.balrow span{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:3px 10px 3px 3px;border-radius:99px;background:#fff;border:1px solid var(--line)}
+.balrow img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.ichip.on{border-color:var(--lav2);background:#efeaff}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="hd">
     <div class="brand"><img src="img/logo.jpg" alt=""><div><b class="logo" aria-label="My100">my<span>100</span></b><small id="copy">まだ知らない自分に、出会おう。</small></div></div>
-    <div class="hact" id="hact"><button class="pill" data-act="rand">今日なにする？</button><button class="icb" data-act="settings" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+    <div class="hact" id="hact"><button class="icb" data-act="help" aria-label="こんなときは（使い方）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/></svg></button><button class="icb" data-act="settings" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div>
   <button class="sync hide" id="sync" data-act="syncChip"><i></i><span></span></button>
   <div class="years" id="years"></div>
 </header>
 <main id="main"></main>
-<button class="fab" id="fab" data-act="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>やりたいことを追加</button>
+<button class="fab" id="fab" data-act="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>追加</button>
 <nav class="nav" id="nav">
   <button data-act="nav" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9H4z"/></svg>ホーム</button>
-  <button data-act="nav" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>My100</button>
-  <button data-act="nav" data-v="future"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M19 5h-8M19 5v8"/></svg>未来</button>
-  <button data-act="nav" data-v="dex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>図鑑</button>
+  <button data-act="nav" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>リスト</button>
+  
+  <button data-act="nav" data-v="dex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>できたこと</button>
   <button data-act="nav" data-v="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>ふりかえり</button>
 </nav>
 <div class="modal" id="modal" hidden><div class="sheet" id="box" role="dialog" aria-modal="true"></div></div>

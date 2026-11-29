@@ -9,7 +9,7 @@ const IDEA_URL = CFG.ideaFormUrl || '', IDEA_ENTRY = CFG.ideaEntry || '', IDEA_C
 const IDEAS = window.MY100_IDEAS || {}, QS = window.MY100_QUESTIONS || [];
 const APP_URL = CFG.appUrl || (location.protocol === 'https:' && !/claude/.test(location.host) ? location.origin + location.pathname.replace(/index\.html$/, '') : '');
 const DEF_TAGS = CFG.hashtags || '#My100 #やりたいこと100';
-const VERSION = '4.6.0';
+const VERSION = '4.12.1';
 const FOLDER = '今年やりたい100のこと';   // 前のバージョンと同じフォルダを使う
 const DATA_FILE = 'data-v4.json';
 const LEGACY_FILE = 'data.json';
@@ -45,16 +45,16 @@ const yl = y => y == null ? 'いつか' : ys0() === 1 ? `${y}年` : `${y}年度`
 const rel = y => { const c = curY(); return y === c ? '今年' : y === c + 1 ? '来年' : y > c ? `${y - c}年後` : `${c - y}年前`; };
 
 /* ========== カテゴリー・タイプ・状態 ========== */
-const BASE_CATS = [['travel', '旅行'], ['hobby', '趣味'], ['study', '学習'], ['work', '仕事'], ['health', '健康'], ['people', '人間関係'], ['shopping', '買い物'], ['life', '生活'], ['beauty', '美容'], ['money', 'お金'], ['other', 'その他']];
+const BASE_CATS = [['travel', '旅行'], ['outing', 'おでかけ・季節'], ['hobby', '趣味'], ['study', '学習'], ['work', '仕事'], ['health', '健康'], ['people', '人間関係'], ['shopping', '買い物'], ['life', '生活'], ['beauty', '美容'], ['money', 'お金'], ['other', 'その他']];
 const BASE_IDS = BASE_CATS.map(c => c[0]);
-const CCOL = { travel: ['#dfe9fb', '#4f74c8'], hobby: ['#ece6ff', '#6b5fd6'], study: ['#e6e2fb', '#5d51c9'], work: ['#e3e9f4', '#53627f'], health: ['#e2f1ec', '#3d8a72'], people: ['#f5e6ee', '#a5587a'], shopping: ['#efe8fa', '#7d5cc0'], life: ['#f4efe2', '#8b7444'], beauty: ['#f3e6f5', '#9a5aa8'], money: ['#e8eef6', '#4f6a8f'], other: ['#ecebf2', '#6c6b78'] };
+const CCOL = { travel: ['#dfe9fb', '#4f74c8'], outing: ['#e4f0f7', '#3f7f9e'], hobby: ['#ece6ff', '#6b5fd6'], study: ['#e6e2fb', '#5d51c9'], work: ['#e3e9f4', '#53627f'], health: ['#e2f1ec', '#3d8a72'], people: ['#f5e6ee', '#a5587a'], shopping: ['#efe8fa', '#7d5cc0'], life: ['#f4efe2', '#8b7444'], beauty: ['#f3e6f5', '#9a5aa8'], money: ['#e8eef6', '#4f6a8f'], other: ['#ecebf2', '#6c6b78'] };
 const CATURL = {};
 const PICKS = [...BASE_IDS.map(k => ['cat_' + k, `img/cat_${k}.jpg`]), ...['once', 'habit', 'cert', 'long'].map(k => ['type_' + k, `img/type_${k}.jpg`]), ['unknown', 'img/unknown.jpg'], ['found', 'img/found.jpg'], ['complete', 'img/complete.jpg'], ['hero', 'img/hero.jpg']];
 const catImg = id => { if (CATURL[id]) return CATURL[id]; const c = S.cats && S.cats.find(x => x.id === id); if (c && c.img) { const p = PICKS.find(x => x[0] === c.img); if (p) return p[1]; } return `img/cat_${BASE_IDS.includes(id) ? id : 'other'}.jpg`; };
 async function loadCatImgs() { let ch = false; for (const c of S.cats) { if (c.pid) { const v = await phGet(c.pid); if (v && CATURL[c.id] !== v) { CATURL[c.id] = v; ch = true; } } else if (CATURL[c.id]) { delete CATURL[c.id]; ch = true; } } if (ch) render(); }
 const catName = id => { const c = S.cats.find(x => x.id === id); return c ? c.name : '未分類'; };
 const catCol = id => CCOL[id] || ['#ecebf2', '#6c6b78'];
-const SUGGEST = [[/合格|資格|検定|試験|勉強|学ぶ|講座|英語|読む|本を|読書/, 'study'], [/旅|行く|旅行|海外|温泉|観光|ホテル|キャンプ|登る|見に/, 'travel'], [/仕事|転職|昇進|副業|起業|プレゼン/, 'work'], [/走|ジム|ヨガ|健康|ダイエット|筋トレ|マラソン|歩く|睡眠|運動/, 'health'], [/家族|友達|彼氏|彼女|親|会う|プレゼント|誕生日|サプライズ/, 'people'], [/買う|購入|ほしい|欲しい|手に入れ/, 'shopping'], [/貯金|貯める|投資|万円|節約|お金|NISA/, 'money'], [/美容|ネイル|髪|コスメ|スキンケア|エステ|脱毛/, 'beauty'], [/部屋|引っ越|料理|掃除|家事|インテリア|片付け/, 'life'], [/ライブ|映画|ゲーム|写真|絵|作る|音楽|推し|趣味|陶芸|手芸|ピアノ/, 'hobby']];
+const SUGGEST = [[/花火|祭り|祭|プール|花見|桜|紅葉|イルミ|遊園地|テーマパーク|水族館|動物園|フェス|BBQ|バーベキュー|ピクニック|初詣|紅葉狩り|いちご狩り|ぶどう狩り|海水浴|蛍|クリスマス|ハロウィン|雪まつり|浴衣/, 'outing'], [/合格|資格|検定|英検|TOEIC|TOEFL|漢検|簿記|試験|勉強|学ぶ|講座|英語|読む|本を|読書/, 'study'], [/旅|行く|旅行|海外|温泉|観光|ホテル|キャンプ|登る|見に/, 'travel'], [/仕事|転職|昇進|副業|起業|プレゼン/, 'work'], [/走|ジム|ヨガ|健康|ダイエット|筋トレ|マラソン|歩く|睡眠|運動/, 'health'], [/家族|友達|彼氏|彼女|親|会う|プレゼント|誕生日|サプライズ/, 'people'], [/買う|購入|ほしい|欲しい|手に入れ/, 'shopping'], [/貯金|貯める|投資|万円|節約|お金|NISA/, 'money'], [/美容|ネイル|髪|コスメ|スキンケア|エステ|脱毛/, 'beauty'], [/部屋|引っ越|料理|掃除|家事|インテリア|片付け/, 'life'], [/ライブ|映画|ゲーム|写真|絵|作る|音楽|推し|趣味|陶芸|手芸|ピアノ/, 'hobby']];
 const suggestCat = t => { for (const [re, id] of SUGGEST) if (re.test(t)) return id; return ''; };
 const TYPES = { once: ['単発', '一度やれば達成'], habit: ['習慣', 'くり返して身につける'], cert: ['資格・期限', '期限や試験日がある'], long: ['長期', '何年かかけて進める'] };
 const typeImg = t => `img/type_${TYPES[t] ? t : 'once'}.jpg`;
@@ -238,22 +238,21 @@ function seed() {
   S.mems.push({ id: uid(), gid: f.id, d: p + '-08-20', text: 'ご来光きれいだった', photos: [], u: 1 });
   const o = add({ title: '沖縄旅行', cat: 'travel', status: 'done', spent: 80000, who: ['家族'] }, [p]); win(o, p + '-09', p);
   add({ title: 'ピアノを再開する', cat: 'hobby', status: 'released' }, [p]);
-  S.years = [p, y]; S.sample = true;
+  S.years = [...new Set([...(S.years || []), p, y])]; S.sample = true;
 }
 
 /* ========== 描画 ========== */
 function render() {
   if (V.year == null) V.year = curY();
-  document.querySelectorAll('#nav button').forEach(b => { if (b.dataset.v === V.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  applyUI();
+  const navV = V.view === 'future' ? 'list' : V.view; document.querySelectorAll('#nav button').forEach(b => { if (b.dataset.v === navV) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   ['#nav', '#fab', '#hact'].forEach(s => $(s).classList.toggle('hide', fresh));
   renderSync();
-  const showYears = !fresh && (V.view === 'list' || (V.view === 'dex' && V.scope === 'year') || (V.view === 'review' && V.rv === 'year'));
+  const showYears = !fresh && (V.view === 'list' || V.view === 'future' || (V.view === 'dex' && V.scope === 'year') || (V.view === 'review' && V.rv === 'year'));
   $('#years').classList.toggle('hide', !showYears);
   if (showYears) {
-    const ys = [...new Set([...allYears(), curY()])].filter(y => listMade(y) || y === curY() || y <= curY()).sort((a, b) => a - b);
-    if (!ys.includes(V.year)) ys.push(V.year), ys.sort((a, b) => a - b);
-    $('#years').innerHTML = ys.map(y => `<button class="yc ${y > curY() ? 'fut' : ''}" data-act="year" data-y="${y}" aria-pressed="${y === V.year}">${yl(y)}${y === curY() ? '・今年' : ''}</button>`).join('') + `<button class="yc" data-act="newYearAsk">＋ 年のリスト</button>`;
-    requestAnimationFrame(() => { const b = document.querySelector('.yc[aria-pressed=true]'); if (b) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+    const fut = V.view === 'future', y = V.year, st = fut ? null : yStat(y);
+    $('#years').innerHTML = `<div class="ybar"><button class="yarr" data-act="yPrev" aria-label="前の年"${fut ? ' disabled' : ''}>‹</button><button class="ycur" data-act="yPick" aria-label="年をえらぶ"><b>${fut ? '来年から・いつか' : yl(y)}</b><small>${fut ? 'まとめて見る' : rel(y) + (st.n ? `・${st.n}個` : '')}</small><span class="ydn">▾</span></button><button class="yarr" data-act="yNext" aria-label="次の年"${fut ? ' disabled' : ''}>›</button></div>`;
   }
   const m = $('#main');
   if (fresh) m.innerHTML = vWelcome();
@@ -296,29 +295,44 @@ function card(g, y, extra = '') {
     else if (s === 'missed') act = `<button class="b2" data-act="next">来年へ</button>`;
     else if (g.type === 'habit') { const on = habitStat(g).today; act = `<button class="b2" data-act="habit" aria-pressed="${on}">${on ? '今日OK' : '今日やった'}</button>`; }
     else if (g.type === 'cert' || g.type === 'long') act = `<button class="b2" data-act="log">＋記録</button>`;
-    else act = `<button class="b1" data-act="done">できた</button>`;
+    else act = `<button class="b1" data-act="done">${CHECK}できた</button>`;
     act += `<button class="more" data-act="menu" aria-label="ほかの操作">${svg(ICO.more, 3)}</button>`;
   }
-  return `<div class="gc ${s === 'done' ? 'done' : ''} ${EXCL.includes(s) || moved ? 'quiet' : ''} ${extra ? 'wrap' : ''}" data-id="${esc(g.id)}" data-y="${y ?? ''}"><button class="gb" data-act="edit">${thumb(g)}<span class="gtx"><span class="gt">${showT(g)}</span><span class="meta">${tags.join('')}</span></span></button><span class="ga">${act}</span>${sub ? `<div class="gsub" data-act="edit">${sub}</div>` : ''}${extra}</div>`;
+  return `<div class="gc ${s === 'done' ? 'done' : ''} ${EXCL.includes(s) || moved ? 'quiet' : ''} ${extra ? 'wrap' : ''} ${V.flash === g.id ? 'flash' : ''}" data-id="${esc(g.id)}" data-y="${y ?? ''}"><button class="gb" data-act="edit">${thumb(g)}<span class="gtx"><span class="gt">${showT(g)}</span><span class="meta">${tags.join('')}</span></span></button><span class="ga">${act}</span>${sub ? `<div class="gsub" data-act="edit">${sub}</div>` : ''}${extra}</div>`;
 }
 function catChips(cur, act, list) {
   const cats = list || S.cats;
   return `<div class="chips"><button data-act="${act}" data-c="" aria-pressed="${!cur}">すべて</button>${cats.map(c => `<button class="ic" data-act="${act}" data-c="${esc(c.id)}" aria-pressed="${cur === c.id}"><img src="${catImg(c.id)}" alt="">${esc(c.name)}</button>`).join('')}</div>`;
 }
+const W = { step: 'intro' };
+const SIMPLE = () => M.ui !== 'full';
+function applyUI() { document.body.classList.toggle('simple', SIMPLE()); if (SIMPLE() && V.view === 'home') V.view = 'list'; }
 function vWelcome() {
+  const back = `<button class="lnk" data-act="wStep" data-s="intro">← もどる</button>`;
+  if (W.step === 'store') return `<div class="welcome">${back}<h2 class="wh" style="margin-top:8px">データの保存先をえらぶ</h2><p class="wy">あとから設定で変えられます</p>
+  ${GOOGLE_CLIENT_ID ? `<button class="opt rec" data-act="wGoogle"><span class="badge">おすすめ</span><b>Googleでログインして使う</b><span>スマホを変えても、なくしても消えない</span><span>保存先はあなたのGoogleドライブ。運営者は見られません</span></button>` : `<div class="opt" style="opacity:.6"><b>Googleでログインして使う</b><span>このページでは使えません。tsukinopoke.github.io/My100 で開くと選べます</span></div>`}
+  <button class="opt" data-act="startEmpty"><b>ログインしないで使う</b><span>このスマホ（ブラウザ）の中だけに保存</span><span>機種変更の前には、バックアップか Google につなぐ必要があります</span></button>
+  <p class="note" style="margin-top:14px">Googleでログインしても、このアプリが作ったファイル以外は見えません。<a href="privacy.html" style="color:var(--lav2)">くわしく</a></p></div>`;
+  if (W.step === 'restore') return `<div class="welcome">${back}<h2 class="wh" style="margin-top:8px">前に使っていた人</h2><p class="wy">前のデータを、この端末にもどします</p>
+  ${GOOGLE_CLIENT_ID ? `<button class="opt rec" data-act="restore"><b>Googleでログインしてもどす</b><span>前に Google につないでいた人はこちら</span></button>` : ''}
+  <label class="opt"><b>バックアップファイルからもどす</b><span>設定の「ファイルに保存」で作ったファイル（my100-…json）</span><input type="file" accept=".json,application/json" id="imp" hidden></label></div>`;
   return `<div class="welcome"><img src="img/hero.jpg" alt="" class="hero"><h2 class="wh">やりたいこと、100個。</h2><p class="wt">まだ知らない自分に、出会おう。</p><p class="wy">まずは${yl(new Date().getMonth() >= 9 ? curY() + 1 : curY())}の100から。毎年続けて、何年分でもためておけます</p>
-  <ol class="steps"><li><b>書く</b><span>やりたいことを100個。思いつかなければアイデア集から選べます</span></li><li><b>叶える</b><span>できたら「できた！」を押すだけ。写真やひとことも残せます</span></li><li><b>集める</b><span>叶えたものが図鑑に集まって、何年分でもふりかえれます</span></li></ol>
-  <label class="f" style="text-align:left"><span>ニックネーム（シェア画像にのる名前・あとで変えられる・空でもOK）</span><input id="w_name" maxlength="20" placeholder="例：つきの"></label>
-  ${GOOGLE_CLIENT_ID ? `<button class="btn big" data-act="restore">前に使っていた人（Googleで戻す）</button>` : ''}
-  <button class="btn big pri" data-act="startEmpty">はじめる</button>
-  <button class="btn big" data-act="startSample">サンプルで試してみる</button>
-  <label class="btn big">バックアップファイルから戻す<input type="file" accept=".json,application/json" id="imp" hidden></label>
-  <p class="note" style="margin-top:12px">${GOOGLE_CLIENT_ID ? 'Googleでログインすると、データと写真があなた自身のGoogleドライブに保存されます。運営者があなたのデータを見ることはありません。' : 'いまはこの端末に保存されます。'}</p><p class="note"><a href="privacy.html" style="color:var(--lav2)">プライバシーポリシー</a>　·　無料で使えます</p></div>`;
+  <ol class="steps"><li><b>書く</b><span>やりたいことを書く。思いつかなければアイデア集から選べます</span></li><li><b>できた</b><span>叶ったら「できた」を押すだけ。写真やひとことも残せます</span></li><li><b>ふりかえる</b><span>できたことが集まって、何年分でも見返せます</span></li></ol>
+  <button class="btn big pri" data-act="wStart">はじめる</button>
+  <button class="lnk" data-act="tour">どんなアプリ？（1分で紹介）</button>
+  <button class="lnk" data-act="wStep" data-s="restore" style="margin-top:10px">前に使っていた人はこちら</button>
+  <p class="note" style="margin-top:12px"><a href="privacy.html" style="color:var(--lav2)">プライバシーポリシー</a>　·　無料で使えます</p></div>`;
+}
+const phead = (t, d) => `<div class="phead"><h1>${t}</h1><p>${d}</p></div>`;
+function tipCard() {
+  const T = M.tips || {};
+  if (T[2] || !S.goals.length || S.wins.length) return '';
+  return `<div class="tip"><p>叶ったら<b>「✓ できた」</b>を押すだけ。カードを押すとメモや写真、<b>長押し</b>でほかの年へ動かせます</p><button class="btn sm" data-act="tipOk" data-n="2">わかった</button></div>`;
 }
 function guideCards() {
   const y = curY(), out = [];
-  if (!listMade(y) || !yGoals(y).length) { const n = yGoals(y).length + someday().length; out.push(`<button class="guide" data-act="newYear" data-y="${y}" style="width:100%;text-align:left"><img src="img/type_long.jpg" alt=""><span><b>${yl(y)}の100をつくろう</b><small>${yGoals(y).length ? `引き継ぎ待ち${yGoals(y).length}件が入っています。` : ''}${n ? '候補から選ぶだけで始められます' : 'まずは1つ書いてみよう'}</small></span></button>`); }
-  if (new Date().getMonth() + 1 >= 10 && !listMade(y + 1)) { const n = yGoals(y + 1).length; out.push(`<button class="guide" data-act="newYear" data-y="${y + 1}" style="width:100%;text-align:left"><img src="img/unknown.jpg" alt=""><span><b>${yl(y + 1)}の100を準備しよう</b><small>${n ? `引き継ぎ待ちが${n}件あります` : '来年やりたいことを、先に書いておけます'}</small></span></button>`); }
+  if (!listMade(y) || !yGoals(y).length) { const n = yGoals(y).length + someday().length; out.push(`<button class="guide" data-act="newYear" data-y="${y}" style="width:100%;text-align:left"><img src="img/type_long.jpg" alt=""><span><b>${yl(y)}の100をつくろう</b><small>${yGoals(y).length ? `やる予定${yGoals(y).length}件が入っています。` : ''}${n ? '候補から選ぶだけで始められます' : 'まずは1つ書いてみよう'}</small></span></button>`); }
+  if (new Date().getMonth() + 1 >= 10 && !listMade(y + 1)) { const n = yGoals(y + 1).length; out.push(`<button class="guide" data-act="newYear" data-y="${y + 1}" style="width:100%;text-align:left"><img src="img/unknown.jpg" alt=""><span><b>${yl(y + 1)}の100を準備しよう</b><small>${n ? `やる予定が${n}件あります` : '来年やりたいことを、先に書いておけます'}</small></span></button>`); }
   return out.join('');
 }
 function vHome() {
@@ -327,41 +341,53 @@ function vHome() {
   todayL.sort((a, b) => (a.type === 'habit' && habitStat(a).today) - (b.type === 'habit' && habitStat(b).today));
   const up = S.goals.filter(g => isActive(g) && g.date && g.date > t).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
   const wins = S.wins.filter(w => G(w.gid)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.u - a.u).slice(0, 3).map(w => G(w.gid));
-  const bk = !M.linked && S.goals.filter(g => !g.sample).length >= 5 && Date.now() - (M.lastExport || M.firstUse || Date.now()) > 30 * 864e5;
+  const real = S.goals.filter(g => !g.sample).length, bk = !M.linked && real >= 3 && Date.now() - Math.max(M.lastExport || 0, M.noLinkAsk || 0, (M.firstUse || Date.now()) - 27 * 864e5) > 30 * 864e5;
   return `<div class="panel prog" data-act="openYear" data-y="${y}" style="cursor:pointer"><div class="row2"><div><p style="margin:0;font-size:12px;color:var(--mut)">${S.name ? esc(S.name) + 'の' : ''}${yl(y)}のMy100</p><div class="big">${s.done}<small> できた</small></div></div><div style="text-align:right"><p style="margin:0;font-size:12px;color:var(--mut)">登録</p><p class="nf" style="margin:0;font-size:22px">${s.n}<span style="font-size:13px;color:var(--mut)">/100</span></p></div></div>
   <div class="bar"><i style="width:${s.rate}%"></i></div><div class="stats"><span>達成率 <b>${s.rate}%</b></span><span>進行中 <b>${s.doing}</b></span><span>習慣 <b>${s.habit}</b></span>${s.rest ? `<span>おやすみ・手放した <b>${s.rest}</b></span>` : ''}</div></div>
   ${guideCards()}
-  ${bk ? `<div class="guide" style="background:#fff"><span style="flex:1"><b>バックアップしておこう</b><small>いまはこの端末だけに保存されています。${GOOGLE_CLIENT_ID ? 'ドライブとつなぐと安心です' : 'ファイルに保存しておくと安心です'}</small></span><button class="btn sm" data-act="${GOOGLE_CLIENT_ID ? 'connect' : 'exportFile'}">${GOOGLE_CLIENT_ID ? 'つなぐ' : '保存'}</button></div>` : ''}
+  ${bk ? `<div class="guide" style="background:#fff;flex-wrap:wrap"><span style="flex:1 1 200px"><b>スマホを変えても消えないように</b><small>いまはこの端末の中だけに保存しています。${GOOGLE_CLIENT_ID ? 'Googleでログインすると、自動で保存されます' : 'ファイルに保存しておくと安心です'}</small></span><span style="display:flex;gap:6px"><button class="btn sm" data-act="laterLink">あとで</button><button class="btn sm pri" data-act="${GOOGLE_CLIENT_ID ? 'connect' : 'exportFile'}">${GOOGLE_CLIENT_ID ? 'ログインする' : '保存する'}</button></span></div>` : ''}
   ${S.sample ? `<div class="guide" style="background:#fff"><span style="flex:1"><b>いまはサンプルが入っています</b><small>さわってみて、気に入ったら消して始めよう</small></span><button class="btn sm" data-act="clearSample">サンプルを消す</button></div>` : ''}
-  <h3>今日やること</h3>${todayL.length ? `<div class="list">${todayL.map(g => card(g, y)).join('')}</div>` : '<p class="sub">今日の予定はありません。My100から日にちを決められます</p>'}
+  <h3>今日やること</h3>${todayL.length ? `<div class="list">${todayL.map(g => card(g, y)).join('')}</div>` : '<p class="sub">今日の予定はありません。リストのカードから日にちを決められます</p>'}
   ${up.length ? `<h3>これからの予定</h3><div class="list">${up.map(g => card(g, planY(g))).join('')}</div>` : ''}
-  <h3>さいきんの発見</h3>${wins.length ? `<div class="dex">${wins.map(g => dexCard(g)).join('')}</div>` : '<p class="sub">「できた」を押すと、ここにカードが並びます</p>'}`;
+  <button class="guide" data-act="rand" style="width:100%;text-align:left;margin-top:14px"><img src="img/found.jpg" alt=""><span><b>迷ったら、今日やることを引いてみる</b><small>まだのものから、予算やだれとに合うものをランダムで1つ</small></span></button>
+  <h3>さいきんできたこと</h3>${wins.length ? `<div class="dex">${wins.map(g => dexCard(g)).join('')}</div>` : '<p class="sub">「できた」を押すと、ここにカードが並びます</p>'}`;
 }
 function dexCard(g, no) {
   const w = winOf(g), p = coverOf(g), sec = g.secret && !V.reveal, src = g.cat ? catImg(g.cat) : typeImg(g.type);
-  const inner = `<img src="${g.status === 'done' ? src : 'img/unknown.jpg'}" ${g.status === 'done' && p && !sec ? `data-pid="${esc(p)}"` : ''} alt=""><span class="dt"><span class="dn">${no ? 'No.' + String(no).padStart(3, '0') + '　' : ''}${g.status === 'done' ? (w ? fmtD(w.date) : '') : g.type === 'long' && +g.long.target ? `${g.long.current}/${g.long.target}${esc(g.long.unit)}` : '未発見'}</span><span class="dtt">${showT(g)}</span></span>`;
+  const inner = `<img src="${g.status === 'done' ? src : 'img/unknown.jpg'}" ${g.status === 'done' && p && !sec ? `data-pid="${esc(p)}"` : ''} alt=""><span class="dt"><span class="dn">${no ? 'No.' + String(no).padStart(3, '0') + '　' : ''}${g.status === 'done' ? (w ? fmtD(w.date) : '') : g.type === 'long' && +g.long.target ? `${g.long.current}/${g.long.target}${esc(g.long.unit)}` : 'まだ'}</span><span class="dtt">${showT(g)}</span></span>`;
   return g.special && g.status === 'done' ? `<button class="dc sp" data-act="edit" data-id="${esc(g.id)}"><div>${inner}</div></button>` : `<button class="dc ${g.status === 'done' ? '' : 'un'}" data-act="edit" data-id="${esc(g.id)}">${inner}</button>`;
 }
 function vList() {
   const y = V.year, s = yStat(y);
-  const seg = `<div class="seg">${[['list', 'リスト'], ['plan', '予定'], ['money', 'お金'], ['sum', 'まとめ']].map(([k, l]) => `<button data-act="sub" data-s="${k}" aria-pressed="${V.sub === k}">${l}</button>`).join('')}</div>`;
-  const notMade = !listMade(y) ? `<div class="guide"><img src="img/unknown.jpg" alt=""><span style="flex:1"><b>${yl(y)}のリストはまだ作っていません</b><small>${s.n ? `引き継ぎ待ち${s.n}件。作るときに最初から入ります` : '作ると、このリストが使えるようになります'}</small></span><button class="btn sm pri" data-act="newYear" data-y="${y}">作る</button></div>` : '';
+  const SUBN = { plan: '予定', money: 'お金', sum: 'まとめ' };
+  const seg = V.sub === 'list' ? '' : `<div class="subhead"><button class="lnk" data-act="sub" data-s="list">← ${yl(y)}のリストにもどる</button><h3 style="margin:6px 0 10px">${yl(y)}の${SUBN[V.sub]}</h3></div>`;
+  const notMade = !listMade(y) ? `<div class="guide"><img src="img/unknown.jpg" alt=""><span style="flex:1"><b>${yl(y)}のリストはまだ作っていません</b><small>${s.n ? `やる予定${s.n}件。作るときに最初から入ります` : '作ると、このリストが使えるようになります'}</small></span><button class="btn sm pri" data-act="newYear" data-y="${y}">作る</button></div>` : '';
   if (V.sub === 'plan') return seg + notMade + vPlan();
   if (V.sub === 'money') return seg + notMade + vMoney();
   if (V.sub === 'sum') return seg + notMade + vSum();
   const all = yGoals(y), nd = all.filter(g => g.status === 'done').length, na = all.filter(g => isActive(g)).length, nq = all.filter(g => EXCL.includes(g.status)).length;
+  if (SIMPLE()) { V.tab = 'todo'; V.cat = ''; V.q = '';
+    const dn = all.filter(g => g.status === 'done').sort((a, b) => ((winOf(b) || {}).date || '').localeCompare((winOf(a) || {}).date || '')), qt = all.filter(g => EXCL.includes(g.status)), mv = yGoals(y, 'moved');
+    return `${phead(y > curY() ? `${yl(y)}にやりたいこと` : `${yl(y)}のやりたいこと`, '書いておいて、叶ったら「できた」を押そう')}${notMade}${y === curY() ? guideCards() : ''}<div class="panel prog sp1"><div class="row2"><div><p style="margin:0;font-size:12px;color:var(--mut)">${yl(y)}（${rel(y)}）</p><div class="big">${s.done}<small> / ${s.n} できた</small></div></div><p class="nf" style="margin:0;color:var(--mut);font-size:13px">あと${Math.max(0, 100 - s.n)}個で100</p></div><div class="bar"><i style="width:${s.rate}%"></i></div></div>
+  ${s.n ? `<button class="btn wide addbig" data-act="addY" data-y="${y}">${svg(ICO.plus)}${yl(y)}にやりたいことを書く</button>` : ''}
+  ${tipCard()}
+  <div class="list" id="lst"></div>
+  ${dn.length ? `<details class="fold" open><summary>できた（${dn.length}）</summary><div class="list">${dn.map(g => card(g, y)).join('')}</div></details>` : ''}
+  ${qt.length || mv.length ? `<details class="fold"><summary>おやすみ・手放した・ほかの年へ（${qt.length + mv.length}）</summary><div class="list">${[...qt, ...mv].map(g => card(g, y)).join('')}</div></details>` : ''}
+  ${all.length ? `<button class="btn wide soft" data-act="share" data-k="year">${svg(ICO.share)}${y > curY() ? `${yl(y)}の宣言画像を作る` : `${yl(y)}のリストをシェア`}</button>` : ''}`; }
   const moved = yGoals(y, 'moved');
-  return `${seg}${notMade}<p class="sub" style="margin-top:-2px">${yl(y)}（${rel(y)}）　登録 <b class="nf">${s.n}</b>/100　·　できた <b class="nf">${s.done}</b>　·　達成率 <b class="nf">${s.rate}%</b></p>
+  return `${phead(y > curY() ? `${yl(y)}にやりたいこと` : `${yl(y)}のやりたいこと`, '書いておいて、叶ったら「できた」を押そう')}${seg}${notMade}<p class="sub" style="margin-top:-2px">${yl(y)}（${rel(y)}）　登録 <b class="nf">${s.n}</b>/100　·　できた <b class="nf">${s.done}</b>　·　達成率 <b class="nf">${s.rate}%</b></p>
   <form class="qa" id="qa"><input id="qaT" placeholder="${yl(y)}にやりたいことを書く" autocomplete="off" aria-label="やりたいこと"><button>追加</button></form>
-  <div style="display:flex;gap:6px;margin-bottom:12px;white-space:nowrap"><button class="btn sm" data-act="add">${svg(ICO.plus)}くわしく</button><button class="btn sm" data-act="paste">${svg(ICO.paste)}貼り付け</button><button class="btn sm" data-act="ideas">${svg(ICO.idea)}アイデア</button></div>
-  ${y >= curY() && s.n < 100 && s.n >= 0 ? `<button class="guide" data-act="ideas" style="width:100%;text-align:left;margin:-2px 0 12px;padding:10px 14px"><span><b style="font-size:14px">あと${100 - s.n}個、思いつかないときは</b><small>アイデア集や質問から、ぴんとくるものを選べます</small></span></button>` : ''}
+  ${tipCard()}
+  ${y >= curY() && s.n < 100 && s.n >= 3 ? `<button class="hint" data-act="ideas">${svg(ICO.idea)}あと${100 - s.n}個。思いつかないときは<b>アイデア集</b></button>` : ''}
   <div class="seg">${[['todo', 'まだ', na], ['done', 'できた', nd], ['quiet', 'お休みなど', nq], ['all', 'ぜんぶ', all.length]].map(([k, l, n]) => `<button data-act="tab" data-t="${k}" aria-pressed="${V.tab === k}">${l}<b>${n}</b></button>`).join('')}</div>
   ${catChips(V.cat, 'fcat', S.cats.filter(c => all.some(g => g.cat === c.id)))}
   ${all.length > 8 ? `<input id="q" class="in" type="search" placeholder="リストの中をさがす" value="${esc(V.q)}" style="margin-bottom:10px" aria-label="さがす">` : ''}
   <div class="list" id="lst"></div>
   ${moved.length ? `<details class="fold"><summary>ほかの年に移したもの（${moved.length}件）</summary><div class="list">${moved.map(g => card(g, y)).join('')}</div></details>` : ''}
   ${listMade(y) && !all.length && !moved.length && y !== curY() ? `<button class="btn wide" style="color:var(--mut)" data-act="dropYear" data-y="${y}">この年のリストを消す</button>` : ''}
-  ${na && y <= curY() ? `<button class="btn wide" data-act="carryAll">まだの${na}件をまとめて${yl(y + 1)}へ</button>` : ''}
+  ${na && (y < curY() || (y === curY() && new Date().getMonth() >= 10)) ? `<button class="btn wide" data-act="carryAll">まだの${na}件をまとめて${yl(y + 1)}へ</button>` : ''}
+  <div class="views"><span>この年の</span><button class="btn sm" data-act="sub" data-s="plan">${svg(ICO.cal)}予定</button><button class="btn sm" data-act="sub" data-s="money">お金</button><button class="btn sm" data-act="sub" data-s="sum">まとめ</button></div>
   ${all.length ? `<button class="btn wide soft" data-act="share" data-k="year">${svg(ICO.share)}${y > curY() ? `${yl(y)}の宣言画像を作る` : `${yl(y)}のリストをシェア`}</button>` : ''}`;
 }
 function renderList() {
@@ -370,7 +396,7 @@ function renderList() {
   const rank = g => g.status === 'done' ? 9 : g.date === t ? 0 : (g.type === 'habit' && !habitStat(g).today) ? 1 : g.date ? 2 : ['doing', 'ongoing'].includes(g.status) ? 3 : 4;
   L.sort((a, b) => V.tab === 'done' ? ((winOf(b) || {}).date || '').localeCompare((winOf(a) || {}).date || '') : (rank(a) - rank(b)) || (a.date || '9').localeCompare(b.date || '9') || a.c - b.c);
   const total = yGoals(y).length;
-  $('#lst').innerHTML = L.length ? L.map(g => card(g, y)).join('') : `<div class="empty"><img src="img/unknown.jpg" alt="">${!total ? `${yl(y)}のやりたいことはまだありません。<br>上の欄に書いて「追加」しよう` : V.tab === 'done' ? 'まだ「できた」はありません' : V.tab === 'todo' && !V.cat ? 'ぜんぶ叶いました！' : '条件に合うものがありません'}</div>`;
+  $('#lst').innerHTML = L.length ? L.map(g => card(g, y)).join('') : `<div class="empty"><img src="img/unknown.jpg" alt="">${!total ? `${yl(y)}のやりたいことは、まだありません<br><button class="btn big pri" style="margin-top:14px" data-act="addY" data-y="${y}">${svg(ICO.plus)}${yl(y)}の100を書きはじめる</button>` : V.tab === 'done' ? 'まだ「できた」はありません' : V.tab === 'todo' && !V.cat ? 'ぜんぶ叶いました！' : '条件に合うものがありません'}</div>`;
   fillImgs($('#lst'));
 }
 function vPlan() {
@@ -415,28 +441,28 @@ function vFuture() {
   const mvF = `<div class="mv"><button class="btn sm" data-act="toYear" data-y="${c}">今年に前倒し</button><button class="btn sm" data-act="edit">年を変える</button></div>`;
   const mvS = `<div class="mv"><button class="btn sm" data-act="toYear" data-y="${c}">今年</button><button class="btn sm" data-act="toYear" data-y="${c + 1}">来年</button><button class="btn sm" data-act="toYear" data-y="${c + 3}">3年後</button></div>`;
   const sd = someday();
-  return `<p class="sub">将来やりたいことをためておく場所。年を決めておくと、その年のリストを作るときに最初から入ります。</p>
+  return `${phead('来年から・いつか', '先に書いておくと、その年のリストを作るときに最初から入ります')}
   <form class="qa" id="qaF"><input id="qaFT" placeholder="将来やりたいことを書く" autocomplete="off" aria-label="将来やりたいこと"><button>追加</button></form>
   <div class="chips">${WHEN.map(([k, l]) => `<button data-act="when" data-w="${k}" aria-pressed="${V.fwhen === k}">${l}${k === 'some' ? '' : `<span class="nf" style="opacity:.6;font-size:12px">${yl(c + (+k))}</span>`}</button>`).join('')}</div>
-  ${fy.map(y => { const a = yGoals(y); return `<section class="fy"><h3><span class="nf">${y}</span>${rel(y)}<small>${a.length}件 · ${listMade(y) ? 'リスト作成ずみ' : '引き継ぎ待ち'}</small><button class="btn sm" data-act="${listMade(y) ? 'openYear' : 'newYear'}" data-y="${y}">${listMade(y) ? 'リストを開く' : 'リストを作る'}</button></h3>${a.length ? `<div class="list">${a.map(g => card(g, y, mvF)).join('')}</div>` : '<p class="sub">まだ空っぽ</p>'}</section>`; }).join('')}
+  ${fy.map(y => { const a = yGoals(y); return `<section class="fy"><h3><span class="nf">${y}</span>${rel(y)}<small>${a.length}件 · ${listMade(y) ? 'リスト作成ずみ' : 'やる予定'}</small><button class="btn sm" data-act="${listMade(y) ? 'openYear' : 'newYear'}" data-y="${y}">${listMade(y) ? 'リストを開く' : 'リストを作る'}</button></h3>${a.length ? `<div class="list">${a.map(g => card(g, y, mvF)).join('')}</div>` : '<p class="sub">まだ空っぽ</p>'}</section>`; }).join('')}
   <section class="fy"><h3>いつか<small>年は決めずにためておく · ${sd.length}件</small></h3>${sd.length ? `<div class="list">${sd.map(g => card(g, null, mvS)).join('')}</div>` : '<p class="sub">思いついたら書いておこう</p>'}</section>
   <button class="btn wide" data-act="newYearAsk">＋ 未来の年のリストを作る</button>`;
 }
 function vDex() {
   const y = V.year, scope = V.scope;
-  const seg = `<div class="seg"><button data-act="scope" data-s="year" aria-pressed="${scope === 'year'}">${yl(y)}の図鑑</button><button data-act="scope" data-s="all" aria-pressed="${scope === 'all'}">これまでぜんぶ</button></div>`;
+  const seg = phead('できたこと', '「できた」を押したものが、カードになってここに集まります') + `<div class="seg"><button data-act="scope" data-s="year" aria-pressed="${scope === 'year'}">${yl(y)}</button><button data-act="scope" data-s="all" aria-pressed="${scope === 'all'}">これまでぜんぶ</button></div>`;
   if (scope === 'all') {
     const W = S.wins.filter(w => G(w.gid)).sort((a, b) => (b.year - a.year) || (b.date || '').localeCompare(a.date || ''));
     const gs = W.map(w => G(w.gid)).filter(g => !V.dexCat || g.cat === V.dexCat);
-    return `${seg}<div class="panel prog"><p style="margin:0;font-size:12px;color:var(--mut)">これまでに見つけた自分</p><div class="big">${W.length}<small> 枚</small></div></div><div style="height:12px"></div>
+    return `${seg}<div class="panel prog"><p style="margin:0;font-size:12px;color:var(--mut)">これまでにできたこと</p><div class="big">${W.length}<small> 個</small></div></div><div style="height:12px"></div>
     ${catChips(V.dexCat, 'dcat', S.cats.filter(c => W.some(w => (G(w.gid) || {}).cat === c.id)))}
     ${gs.length ? `<div class="dex">${gs.map(g => dexCard(g)).join('')}</div>` : '<div class="empty"><img src="img/unknown.jpg" alt="">まだカードがありません</div>'}`;
   }
   const L = yGoals(y).filter(g => !EXCL.includes(g.status)).sort((a, b) => a.c - b.c), s = yStat(y);
   const shown = L.map((g, i) => [g, i + 1]).filter(([g]) => !V.dexCat || g.cat === V.dexCat);
   const doneShown = shown.filter(([g]) => g.status === 'done'), unShown = shown.filter(([g]) => g.status !== 'done');
-  return `${seg}${s.done >= 100 ? `<div class="complete"><img src="img/complete.jpg" alt=""><div><b style="font-size:18px">${yl(y)}の図鑑、完成。</b><br><small>100の光が、ぜんぶつながった。</small></div></div>` : ''}
-  <div class="panel prog"><div class="row2"><div><p style="margin:0;font-size:12px;color:var(--mut)">発見</p><div class="big">${s.done}<small> / ${L.length}</small></div></div><p class="nf" style="margin:0;color:var(--mut)">達成率 ${s.rate}%</p></div><div class="bar"><i style="width:${s.rate}%"></i></div></div><div style="height:12px"></div>
+  return `${seg}${s.done >= 100 ? `<div class="complete"><img src="img/complete.jpg" alt=""><div><b style="font-size:18px">${yl(y)}の100、ぜんぶできた。</b><br><small>100の光が、ぜんぶつながった。</small></div></div>` : ''}
+  <div class="panel prog"><div class="row2"><div><p style="margin:0;font-size:12px;color:var(--mut)">できた</p><div class="big">${s.done}<small> / ${L.length}</small></div></div><p class="nf" style="margin:0;color:var(--mut)">達成率 ${s.rate}%</p></div><div class="bar"><i style="width:${s.rate}%"></i></div></div><div style="height:12px"></div>
   ${catChips(V.dexCat, 'dcat', S.cats.filter(c => L.some(g => g.cat === c.id)))}
   ${shown.length ? `<div class="dex">${doneShown.map(([g, n]) => dexCard(g, n)).join('')}${unShown.map(([g, n]) => dexCard(g, n)).join('')}</div>` : `<div class="empty"><img src="img/unknown.jpg" alt="">${yl(y)}のカードはまだありません</div>`}`;
 }
@@ -455,8 +481,8 @@ function evHTML(e) {
   return `<button class="ev" data-act="edit" data-id="${esc(g.id)}"><span class="d"><b>${d || '—'}</b><small>${d ? '日' : ''}</small></span><span class="ex"><b>${e.k === 'win' ? '' : '思い出：'}${txt(g.title)}</b>${text ? `<small>${txt(text)}</small>` : ''}${ph.length ? `<span class="eph">${ph.slice(0, 4).map(p => `<img data-pid="${esc(p)}" src="${g.cat ? catImg(g.cat) : typeImg(g.type)}" alt="">`).join('')}</span>` : ''}</span></button>`;
 }
 function vReview() {
-  const seg = `<div class="seg">${[['year', 'YEAR'], ['life', 'LIFE'], ['journey', 'JOURNEY']].map(([k, l]) => `<button data-act="rv" data-s="${k}" aria-pressed="${V.rv === k}">${l}</button>`).join('')}</div>`;
-  return seg + (V.rv === 'life' ? vLife() : V.rv === 'journey' ? vJourney() : vYearRv());
+  const seg = `<div class="seg">${[['year', 'この年'], ['life', 'ジャンル別'], ['journey', 'これまで']].map(([k, l]) => `<button data-act="rv" data-s="${k}" aria-pressed="${V.rv === k}">${l}</button>`).join('')}</div>`;
+  return phead('ふりかえり', { year: 'この年、いつ何をしたかを日付順に', life: 'ジャンルごとに、何年分もまとめて', journey: 'これまでの合計と節目' }[V.rv] || '') + seg + (V.rv === 'life' ? vLife() : V.rv === 'journey' ? vJourney() : vYearRv());
 }
 function vYearRv() {
   const y = V.year, L = yGoals(y), s = yStat(y), P = L.reduce((a, g) => a + (+g.spent || 0), 0), miss = L.filter(g => g.status === 'missed').length;
@@ -474,7 +500,7 @@ function vYearRv() {
   <div class="kpis"><div><span>登録</span><b>${s.n}</b></div><div><span>できた</span><b>${s.done}</b></div><div><span>達成率</span><b>${s.rate}<small>%</small></b></div><div><span>挑戦</span><b>${miss}</b></div><div><span>使ったお金</span><b>${yen(P)}</b></div><div><span>思い出</span><b>${nm}</b></div></div>
   <div class="summary">${sum}</div>
   ${sp.length ? `<h3>特別なカード</h3><div class="dex">${sp.map(g => dexCard(g)).join('')}</div>` : ''}
-  <h3>YEAR COLLECTION</h3>${ev.length || nodate.length ? `<div class="tl">${Object.keys(g2).map(k => `<h4><span class="nf">${+k.slice(5, 7)}</span>月</h4>${g2[k].map(evHTML).join('')}`).join('')}${nodate.length ? `<h4>日付なし</h4>${nodate.map(g => evHTML({ d: '----', k: 'win', g })).join('')}` : ''}</div>` : '<p class="sub">「できた」や記録をつけると、ここに日付順で並びます</p>'}`;
+  <h3>できたこと・記録（日付順）</h3>${ev.length || nodate.length ? `<div class="tl">${Object.keys(g2).map(k => `<h4><span class="nf">${+k.slice(5, 7)}</span>月</h4>${g2[k].map(evHTML).join('')}`).join('')}${nodate.length ? `<h4>日付なし</h4>${nodate.map(g => evHTML({ d: '----', k: 'win', g })).join('')}` : ''}</div>` : '<p class="sub">「できた」や記録をつけると、ここに日付順で並びます</p>'}`;
 }
 function vLife() {
   const W = S.wins.filter(w => G(w.gid)), ys = [...new Set(W.map(w => w.year))].sort();
@@ -490,9 +516,9 @@ function vJourney() {
   const miss = S.goals.filter(g => g.status === 'missed').length + S.logs.filter(l => l.kind === 'try').length;
   const ys = allYears().filter(y => y <= curY() && yGoals(y).length);
   const next = MILES.find(m => m[0] > W);
-  return `<div class="kpis"><div><span>見つけた自分</span><b>${W}</b></div><div><span>習慣の記録</span><b>${hd}<small>日</small></b></div><div><span>挑戦</span><b>${miss}</b></div><div><span>続けた年</span><b>${ys.length}</b></div></div>
+  return `<div class="kpis"><div><span>できたこと</span><b>${W}</b></div><div><span>習慣の記録</span><b>${hd}<small>日</small></b></div><div><span>挑戦</span><b>${miss}</b></div><div><span>続けた年</span><b>${ys.length}</b></div></div>
   ${next ? `<p class="note" style="margin-top:12px">次の節目「${next[1]}」まで、あと <b class="nf">${next[0] - W}</b></p>` : ''}
-  <h3>節目</h3><div class="ms">${MILES.slice(0, Math.max(4, MILES.findIndex(m => m[0] > W) + 2)).map(([n, t]) => `<div class="${W >= n ? '' : 'off'}"><img src="${W >= n ? 'img/found.jpg' : 'img/unknown.jpg'}" alt=""><span><b>${t}</b><small>累計 ${n} の発見${W >= n ? '　·　到達' : ''}</small></span></div>`).join('')}</div>
+  <h3>節目</h3><div class="ms">${MILES.slice(0, Math.max(4, MILES.findIndex(m => m[0] > W) + 2)).map(([n, t]) => `<div class="${W >= n ? '' : 'off'}"><img src="${W >= n ? 'img/found.jpg' : 'img/unknown.jpg'}" alt=""><span><b>${t}</b><small>これまでに ${n}個できる${W >= n ? '　·　到達' : ''}</small></span></div>`).join('')}</div>
   <h3>年ごとの達成率</h3>${ys.length ? ys.map(y => { const s = yStat(y); return `<button class="row" data-act="openYear" data-y="${y}"><span class="nf">${yl(y)}</span><span class="tr"><i style="width:${s.rate}%"></i></span><span class="num">${s.done}/${s.den}（${s.rate}%）</span></button>`; }).join('') : '<p class="sub">まだありません</p>'}
   <button class="btn wide" data-act="feedback">困ったこと・ご要望を送る</button>`;
 }
@@ -505,7 +531,7 @@ function quickAdd(title, y) {
   snap();
   const g = mkGoal({ title, cat: suggestCat(title), regYear: y ?? curY() });
   if (y != null) { g.years = [{ y, st: 'in' }]; if (y <= curY()) ensureYear(y); }
-  S.goals.push(g); persist(); render();
+  S.goals.push(g); V.flash = g.id; persist(); render(); setTimeout(() => { V.flash = null; }, 50);
   toast(y != null && y > curY() ? `${yl(y)}（${rel(y)}）に入れました` : `「${plain(title)}」を追加${g.cat ? `（${catName(g.cat)}）` : ''}`, () => openEdit(G(g.id)), 'くわしく');
 }
 function setStatus(g, s, opt = {}) {
@@ -522,7 +548,7 @@ function moveNext(g, fromY) {
   const n = memIn(g, ny); if (n) n.st = 'in'; else g.years.push({ y: ny, st: 'in' });
   if (EXCL.includes(g.status)) g.status = 'todo';
   hist(g, '予定の年', yl(fromY), yl(ny)); touch(g); persist(); render();
-  toast(listMade(ny) ? `${yl(ny)}のリストに移しました` : `${yl(ny)}の引き継ぎ待ちに入れました`, undo);
+  toast(listMade(ny) ? `${yl(ny)}のリストに移しました` : `${yl(ny)}にやる予定に入れました`, undo);
 }
 function toggleHabit(g) {
   snap(); const t = today(), l = S.logs.find(x => x.gid === g.id && x.kind === 'habit' && x.d === t);
@@ -532,19 +558,31 @@ function toggleHabit(g) {
 }
 
 /* できた → 発見 */
-function doneFlow(g, y) {
-  D = clone(g); D._y = y; added = []; removed = []; let mode = 'today';
-  $('#box').innerHTML = `<div class="sh-h"><h2>できた！</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
-  <p style="font-size:18px;font-weight:700;margin:2px 0 10px">${txt(g.title)}</p>
-  <button class="btn big pri" data-act="doneQuick">記録なしで「できた」にする</button>
-  <p class="legend" style="margin:18px 0 6px;text-align:center">記録も残すなら（ぜんぶ空でもOK）</p>
+function doneFlow(g, y) { D = clone(g); D._y = y; D.photos = []; added = []; finishDone(false); }
+/* 思い出を残す（できたあとに、日付・写真・ひとこと） */
+function openMemo(g) {
+  D = clone(g); D.photos = []; added = []; removed = [];
+  const w = winOf(g), wd = w ? w.date : '', mode = !w ? 'today' : !wd ? 'none' : wd.length === 7 ? 'month' : wd === today() ? 'today' : 'date';
+  $('#box').innerHTML = `<div class="sh-h"><h2>思い出を残す</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
+  <p style="font-size:17px;font-weight:700;margin:0 0 4px">${txt(g.title)}</p><p class="legend" style="margin:0 0 6px">ぜんぶ空でもOK。あとからでも書けます</p>
   <span class="lb">いつ叶えた？</span><div class="tgs" id="dmode">${[['today', '今日'], ['date', '日付をえらぶ'], ['month', '月だけ'], ['none', '覚えてない']].map(([k, l]) => `<button type="button" class="tg" data-act="dmode" data-m="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</div>
-  <input type="date" id="d_date" class="in hide" style="margin-top:8px" value="${today()}"><input type="month" id="d_month" class="in hide" style="margin-top:8px" value="${today().slice(0, 7)}">
-  <div class="f"><span>ひとこと</span><textarea id="d_memo" placeholder="どうだった？ だれと？"></textarea><button type="button" class="btn sm" style="margin-top:6px" data-act="hideSel" data-for="d_memo">${svg(ICO.lock)}選んだ部分を隠す</button></div>
+  <input type="date" id="d_date" class="in ${mode === 'date' ? '' : 'hide'}" style="margin-top:8px" value="${mode === 'date' ? wd : today()}"><input type="month" id="d_month" class="in ${mode === 'month' ? '' : 'hide'}" style="margin-top:8px" value="${mode === 'month' ? wd : today().slice(0, 7)}">
   <div class="f"><span>写真</span><div class="ph" id="e_ph"></div><label class="btn sm">写真を選ぶ<input type="file" accept="image/*" multiple id="e_file" hidden></label></div>
+  <div class="f"><span>ひとこと</span><textarea id="d_memo" placeholder="どうだった？ だれと？"></textarea><button type="button" class="btn sm" style="margin-top:6px" data-act="hideSel" data-for="d_memo">${svg(ICO.lock)}選んだ部分を隠す</button></div>
   <label class="f"><span>使ったお金（円）</span><input type="number" inputmode="numeric" min="0" id="d_sp" value="${+g.spent || ''}"></label>
-  <button class="btn big pri" data-act="doneRec">記録して「できた」にする</button>`;
-  D.photos = []; renderPh(); openModal();
+  <button class="btn big pri" data-act="memoSave">保存</button>`;
+  renderPh(); openModal();
+}
+function saveMemo() {
+  const g = G(D.id); if (!g) return; snap();
+  const m = ($('#dmode [aria-pressed=true]') || {}).dataset?.m || 'today';
+  const date = m === 'date' ? ($('#d_date').value || today()) : m === 'month' ? ($('#d_month').value || '') : m === 'none' ? '' : today();
+  let w = winOf(g); if (!w && g.status !== 'done') { setStatus(g, 'done', { date }); w = winOf(g); }
+  if (w && w.date !== date) { w.date = date; if (date) w.year = yearOf(date.length === 7 ? date + '-01' : date); touch(w); }
+  const t = $('#d_memo').value.trim(), sp = +$('#d_sp').value || 0;
+  if (t || D.photos.length) S.mems.push({ id: uid(), gid: g.id, d: date, text: t, photos: D.photos.slice(), u: Date.now() });
+  if (sp !== (+g.spent || 0)) g.spent = sp;
+  touch(g); added = []; persist(); closeModal(); render(); toast('思い出を残しました', undo);
 }
 function finishDone(rec) {
   const g = G(D.id); if (!g) return;
@@ -562,11 +600,12 @@ function showFound(g) {
   const line = w && w.year > g.regYear ? `${yl(g.regYear)}に書いて、${yl(w.year)}に叶った` : w ? fmtD(w.date) : '';
   $('#box').innerHTML = `<div class="found"><img src="img/found.jpg" alt=""><div class="in2"><p class="k">DISCOVERED${no ? '　No.' + String(no).padStart(3, '0') : ''}</p><h2>新しい自分に、出会った。</h2></div>
   <div class="fcard"><div><img src="${g.cat ? catImg(g.cat) : typeImg(g.type)}" ${coverOf(g) ? `data-pid="${esc(coverOf(g))}"` : ''} alt=""><div class="t"><small>${esc(catName(g.cat))}　·　${TYPES[g.type][0]}</small><b>${txt(g.title)}</b><small>${esc(line)}</small></div></div></div></div>
-  ${mile ? `<p class="note" style="text-align:center;margin-top:16px">累計${mile[0]}の発見。節目「<b>${mile[1]}</b>」に届きました</p>` : ''}
-  <div class="g2" style="margin-top:18px"><button class="btn" data-act="memAdd" data-id="${esc(g.id)}">＋ 写真・ひとこと</button><button class="btn" data-act="special" data-id="${esc(g.id)}" aria-pressed="${g.special}">${g.special ? '特別にしました' : '特別にする'}</button></div>
-  <button class="btn big pri" data-act="close">図鑑に入れる</button>`;
+  ${mile ? `<p class="note" style="text-align:center;margin-top:16px">これまでに${mile[0]}個できました。節目「<b>${mile[1]}</b>」に届きました</p>` : ''}
+  <p class="note" style="text-align:center;margin:14px 0 0">「できたこと」に入りました　<button class="lnk" style="min-height:0;padding:0;font-size:inherit" data-act="foundUndo">取り消す</button></p>
+  <button class="btn big" style="margin-top:14px" data-act="memAdd" data-id="${esc(g.id)}">${svg(ICO.plus)}写真・ひとことを残す（あとでもOK）</button>
+  <button class="btn big pri" data-act="close">とじる</button>
+  <p style="text-align:center;margin:8px 0 0"><button class="lnk" data-act="special" data-id="${esc(g.id)}" aria-pressed="${g.special}">${g.special ? '★ 特別なカードにしました' : '☆ 特別なカードにする'}</button></p>`;
   openModal(); fillImgs($('#box'));
-  toast('図鑑に入りました', undo);
 }
 
 /* 記録（資格・長期・ふつうのメモ） */
@@ -607,14 +646,16 @@ function openMenu(g, y) {
   const s = g.status, A = [];
   if (s !== 'done') A.push(['done', 'できた', '達成として記録', 'ink']);
   A.push(['next', '来年へ', `${yl((y ?? planY(g) ?? curY()) + 1)}のリストへ`, 'lav']);
-  if (!['doing', 'ongoing'].includes(s)) A.push(['st:' + (g.type === 'habit' ? 'ongoing' : 'doing'), g.type === 'habit' ? '継続中にする' : '進行中にする', '', 'blue']);
+  const full = !SIMPLE();
+  if (full && !['doing', 'ongoing'].includes(s)) A.push(['st:' + (g.type === 'habit' ? 'ongoing' : 'doing'), g.type === 'habit' ? '継続中にする' : '進行中にする', '', 'blue']);
   if (s !== 'rest') A.push(['st:rest', 'おやすみ', 'また再開するつもり', '']);
-  if (s !== 'missed' && g.type !== 'habit') A.push(['st:missed', '今回は届かなかった', '挑戦の記録として残す', '']);
+  if (full && s !== 'missed' && g.type !== 'habit') A.push(['st:missed', '今回は届かなかった', '挑戦の記録として残す', '']);
   if (s !== 'released') A.push(['st:released', '手放す', '自分で選んでやめる', '']);
-  if (s !== 'todo') A.push(['st:todo', '未着手にもどす', '', '']);
+  if (s !== 'todo') A.push(['st:todo', s === 'done' ? '「できた」を取り消す' : '未着手にもどす', '', '']);
+  A.push(['mv', 'ほかの年に入れ直す', 'まちがえた年に入れたときなど。元の年には残りません', 'blue']);
   A.push(['someday', '「いつか」に移す', '年を決めずにためておく', '']);
-  A.push(['swap', '別の目標と入れ替える', 'この目標は「手放した」に', '']);
-  A.push(['log', '記録をつける', g.type === 'habit' ? 'ほかの日の分・写真・ひとこと' : '写真・ひとことも残せる', '']);
+  if (full) A.push(['swap', '別の目標と入れ替える', 'この目標は「手放した」に', '']);
+  if (full || g.type !== 'once') A.push(['log', '記録をつける', g.type === 'habit' ? 'ほかの日の分・写真・ひとこと' : '写真・ひとことも残せる', '']);
   A.push(['edit', 'くわしく見る・編集', '', '']);
   $('#box').innerHTML = `<div class="sh-h"><h2 style="font-size:17px">${showT(g)}</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div><p class="legend" style="margin:0 0 12px">いまの状態：${ST[s]}</p>
   <div class="acts" data-id="${esc(g.id)}" data-y="${y ?? ''}">${A.map(([k, l, d, c]) => `<button data-act="mact" data-k="${k}"><i class="${c}"></i><span>${l}${d ? `<small>${d}</small>` : ''}</span></button>`).join('')}</div>`;
@@ -630,14 +671,21 @@ function openEdit(g, def = {}) {
   D._new = isNew; D._mems = clone(memsOf(D)); D.photos = []; D._hd = new Set(S.logs.filter(l => l.gid === D.id && l.kind === 'habit').map(l => l.d));
   const c = curY(), py = planY(D), yrs = [...new Set([...allYears().filter(y => y < c), ...Array.from({ length: 11 }, (_, i) => c + i), ...(py != null ? [py] : [])])].sort((a, b) => a - b);
   const w = winOf(D);
+  const hasAdv = !isNew && (D.type !== 'once' || D.date || +D.budget || +D.spent || D.who.length || D.months.length || D.season || D.cover || logsOf(D).length);
   $('#box').innerHTML = `<div class="sh-h"><h2>${isNew ? 'やりたいことを追加' : 'くわしく'}</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
   <div class="f"><span>やりたいこと</span><input id="e_t" value="${esc(D.title)}" placeholder="例：TOEICで800点を取る" autocomplete="off"><button type="button" class="btn sm" style="margin-top:6px" data-act="hideSel" data-for="e_t">${svg(ICO.lock)}選んだ部分を隠す</button><p class="legend" id="e_prev" style="margin:6px 0 0">${/\|\|/.test(D.title) ? 'シェアでの見え方：' + esc(mask(D.title)) : ''}</p></div>
-  <div class="f"><span>カードの絵（自分の写真にも変えられる）</span><div class="cov" id="e_cov"></div></div>
+  <div class="f"><span>カテゴリー <small id="e_sg" style="color:var(--lav2)"></small></span><div class="cgrid" id="e_c">${S.cats.map(x => `<button type="button" data-act="cat" data-c="${esc(x.id)}" aria-pressed="${D.cat === x.id}"><img src="${catImg(x.id)}" alt="">${esc(x.name)}</button>`).join('')}<button type="button" data-act="cat" data-c="" aria-pressed="${!D.cat}"><span class="ph">—</span>なし</button><button type="button" data-act="newCat"><span class="ph">＋</span>つくる</button></div></div>
+  
+  <label class="f"><span>どの年のリスト？</span><select id="e_y">${yrs.map(y => `<option value="${y}" ${py === y ? 'selected' : ''}>${yl(y)}${y === c ? '（今年）' : y > c ? '（' + rel(y) + '）' : ''}${!listMade(y) && y > c ? '・やる予定' : ''}</option>`).join('')}<option value="" ${py == null ? 'selected' : ''}>いつか（未定）</option></select></label>
+  <details class="fold" ${D.status === 'done' || D._mems.length ? 'open' : ''}><summary>達成と思い出</summary>
+  <label class="f"><span>叶えた日（わかれば。月だけ・空でもOK）</span><input id="e_wd" value="${esc(w ? w.date : '')}" placeholder="2026-06-14 / 2026-06 / 空"></label>
+  <div id="e_mems">${memList()}</div>
+  <div class="f"><span>思い出を足す（ひとこと）</span><textarea id="e_memo" placeholder="どうだった？"></textarea><button type="button" class="btn sm" style="margin-top:6px" data-act="hideSel" data-for="e_memo">${svg(ICO.lock)}選んだ部分を隠す</button></div>
+  <div class="f"><span>写真</span><div class="ph" id="e_ph"></div><label class="btn sm">写真を選ぶ<input type="file" accept="image/*" multiple id="e_file" hidden></label></div></details>
+    <details class="fold adv" ${!SIMPLE() || hasAdv ? 'open' : ''}><summary>もっとくわしく（タイプ・やる日・予算・だれと・カードの絵 など）</summary>
   <div class="f"><span>どんな目標？</span><div class="tiles" id="e_ty">${Object.entries(TYPES).map(([k, [l]]) => `<button type="button" data-act="ty" data-t="${k}" aria-pressed="${D.type === k}"><img src="${typeImg(k)}" alt="">${l}</button>`).join('')}</div><p class="legend" id="e_tyd" style="margin:6px 0 0">${TYPES[D.type][1]}</p></div>
   <div id="e_tf"></div>
-  <div class="f"><span>カテゴリー <small id="e_sg" style="color:var(--lav2)"></small></span><div class="cgrid" id="e_c">${S.cats.map(x => `<button type="button" data-act="cat" data-c="${esc(x.id)}" aria-pressed="${D.cat === x.id}"><img src="${catImg(x.id)}" alt="">${esc(x.name)}</button>`).join('')}<button type="button" data-act="cat" data-c="" aria-pressed="${!D.cat}"><span class="ph">—</span>なし</button><button type="button" data-act="newCat"><span class="ph">＋</span>つくる</button></div></div>
-  <div class="g2"><label class="f"><span>どの年のリスト？</span><select id="e_y">${yrs.map(y => `<option value="${y}" ${py === y ? 'selected' : ''}>${yl(y)}${y === c ? '（今年）' : y > c ? '（' + rel(y) + '）' : ''}${!listMade(y) && y > c ? '・引き継ぎ待ち' : ''}</option>`).join('')}<option value="" ${py == null ? 'selected' : ''}>いつか（未定）</option></select></label>
-  <label class="f"><span>やる日（決まっていれば）</span><input type="date" id="e_dt" value="${esc(D.date)}"></label></div>
+  <label class="f"><span>やる日（決まっていれば）</span><input type="date" id="e_dt" value="${esc(D.date)}"></label>
   <button type="button" class="btn sm" data-act="ics" style="margin-top:6px">${svg(ICO.cal)}スマホのカレンダーに入れる</button>
   <div class="f"><span>いまの状態</span><div class="tgs" id="e_s">${Object.entries(ST).map(([k, l]) => `<button type="button" class="tg" data-act="pickSt" data-s="${k}" aria-pressed="${D.status === k}">${l}</button>`).join('')}</div></div>
   <div class="g2"><label class="f"><span>予定の支出（円）</span><input id="e_b" type="number" inputmode="numeric" min="0" value="${+D.budget || ''}"></label><label class="f"><span>使った（円）</span><input id="e_sp" type="number" inputmode="numeric" min="0" value="${+D.spent || ''}"></label></div>
@@ -646,11 +694,8 @@ function openEdit(g, def = {}) {
   <label class="f"><span>季節</span><select id="e_se"><option value="">なし</option>${Object.keys(SEASONS).map(x => `<option ${D.season === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label></details>
   <details class="fold" ${logsOf(D).length ? 'open' : ''}><summary>日々の記録（${logsOf(D).length}）</summary><div id="e_logs">${logList(D, true)}</div>
   <div class="g2"><input type="date" id="la_d" class="in" value="${today()}" aria-label="日にち"><input id="la_t" class="in" placeholder="なにをした？" aria-label="記録"></div><button type="button" class="btn sm" style="margin-top:6px" data-act="addLog">記録を追加</button></details>
-  <details class="fold" ${D.status === 'done' || D._mems.length ? 'open' : ''}><summary>達成と思い出</summary>
-  <label class="f"><span>叶えた日（わかれば。月だけ・空でもOK）</span><input id="e_wd" value="${esc(w ? w.date : '')}" placeholder="2026-06-14 / 2026-06 / 空"></label>
-  <div id="e_mems">${memList()}</div>
-  <div class="f"><span>思い出を足す（ひとこと）</span><textarea id="e_memo" placeholder="どうだった？"></textarea><button type="button" class="btn sm" style="margin-top:6px" data-act="hideSel" data-for="e_memo">${svg(ICO.lock)}選んだ部分を隠す</button></div>
-  <div class="f"><span>写真</span><div class="ph" id="e_ph"></div><label class="btn sm">写真を選ぶ<input type="file" accept="image/*" multiple id="e_file" hidden></label></div></details>
+  <div class="f"><span>カードの絵（自分の写真にも変えられる）</span><div class="cov" id="e_cov"></div></div>
+  </details>
   <div class="sbox"><label class="chkl"><input type="checkbox" id="e_spc" ${D.special ? 'checked' : ''}> 特別なカードにする</label><label class="chkl"><input type="checkbox" id="e_sec" ${D.secret ? 'checked' : ''}> ひみつにする（一覧ではぼかし、シェアに出さない）</label></div>
   ${!isNew && D.hist.length ? `<details class="fold"><summary>変更の履歴</summary><div class="hist">${D.hist.slice().reverse().map(h => `${new Date(h.at).toLocaleDateString('ja-JP')}　${esc(h.what)}：${esc(h.from) || '—'} → ${esc(h.to) || '—'}`).join('<br>')}</div></details>` : ''}
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:18px"><button class="btn pri" style="flex:1 1 100%;min-height:52px" data-act="save">保存</button>${isNew ? '' : `${D.status === 'done' ? `<button class="btn" data-act="share" data-k="item">${svg(ICO.share)}シェア</button>` : D.type === 'habit' ? `<button class="btn" data-act="share" data-k="habit1">${svg(ICO.share)}シェア</button>` : ''}<button class="btn" data-act="emenu">状態を変える</button><button class="btn" style="color:#8b8a96" data-act="del">削除</button>`}</div>`;
@@ -738,7 +783,7 @@ function openNewYear(y) {
   const row = (g, on, grp) => `<label class="chkl" style="min-height:44px"><input type="checkbox" data-ny="${grp}" value="${esc(g.id)}" ${on ? 'checked' : ''}> ${showT(g)}</label>`;
   $('#box').innerHTML = `<div class="sh-h"><h2>${yl(y)}の100をつくる</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
   <p class="note">選ぶだけで始められます。あとからいつでも追加・入れ替えできます。</p>
-  ${pend.length ? `<h3>引き継ぎ待ち・この年にやる予定（${pend.length}）</h3><p class="legend">チェックを外すと「いつか」に戻ります</p>${pend.map(g => row(g, true, 'p')).join('')}` : ''}
+  ${pend.length ? `<h3>この年にやる予定にしていたもの（${pend.length}）</h3><p class="legend">チェックを外すと「いつか」に戻ります</p>${pend.map(g => row(g, true, 'p')).join('')}` : ''}
   ${prev.length && y <= curY() + 1 ? `<h3>${yl(y - 1)}のまだのもの（${prev.length}）</h3>${prev.map(g => row(g, false, 'v')).join('')}` : ''}
   ${sd.length ? `<h3>いつかやりたいこと（${sd.length}）</h3>${sd.map(g => row(g, false, 's')).join('')}` : ''}
   ${!pend.length && !prev.length && !sd.length ? '<p class="sub">候補はまだありません。作ってから書いていこう</p>' : ''}
@@ -778,6 +823,173 @@ function pasteGo() {
     if (allDone) S.wins.push({ id: uid(), gid: g.id, date: '', year: y, u: Date.now() }); n++;
   }
   persist(); closeModal(); V.view = 'list'; V.sub = 'list'; V.year = y; render(); toast(`${n}件を${yl(y)}に登録しました${sk ? `（同じもの${sk}件はとばしました）` : ''}`, undo);
+}
+
+/* はじめての紹介（チュートリアル）と、できること一覧 */
+const TOUR = [
+  { img: 'img/hero.jpg', t: '「やりたいこと100」ってなに？', d: '1年でやりたいことを100個書き出して、少しずつ叶えていく習慣です。<br>「海外旅行」みたいな大きな夢も、「朝日を見る」みたいな小さなことも、どちらもOK。100個に届かなくても大丈夫です。' },
+  { img: 'img/type_once.jpg', t: '思いついたら、書いておく', d: '右下の「追加」から書くだけ。思いつかないときは<b>アイデア集</b>や<b>質問</b>から選べます。<br>今年だけでなく、来年・3年後・「いつか」にもためておけます。' },
+  { types: true, t: '4つのタイプ', d: '一度やればOKなものから、毎日続けたいことまで。タイプに合わせて記録のしかたが変わります。' },
+  { img: 'img/found.jpg', t: '叶ったら「できた」', d: '押すとカードになって<b>「できたこと」</b>に集まります。写真やひとことも残せます。<br>「来年へ」「おやすみ」「手放す」も選べます。できなかったことを責める表示はありません。' },
+  { img: 'img/complete.jpg', t: 'ふりかえる・シェアする', d: '1年分を日付順に、ジャンル別に、何年分でも見返せます。<br>途中経過や結果は画像にしてシェアできます。名前や一部の言葉を隠すこともできます。' }
+];
+let TI = 0, TF = false;
+function openTour(fromWelcome) { TI = 0; TF = !!fromWelcome; renderTour(); openModal(); $('#box').classList.add('tourbox'); }
+function renderTour() {
+  const s = TOUR[TI], last = TI === TOUR.length - 1;
+  const media = s.types ? `<div class="ttypes">${Object.entries(TYPES).map(([k, [l, d]]) => `<div><img src="${typeImg(k)}" alt="">${l}<br><small style="font-weight:400;color:var(--mut)">${d}</small></div>`).join('')}</div>` : `<img class="timg" src="${s.img}" alt="">`;
+  $('#box').innerHTML = `<div class="tour"><div class="tbar"><span class="tdots">${TOUR.map((_, i) => `<i class="${i === TI ? 'on' : ''}"></i>`).join('')}</span><button class="lnk" data-act="tourEnd">${last ? '' : 'スキップ'}</button></div>
+  <div class="tbody">${media}<h2>${s.t}</h2><p>${s.d}</p></div>
+  <div class="tnav"><button class="btn" data-act="tourPrev" ${TI ? '' : 'disabled style="opacity:.35"'}>もどる</button><button class="btn pri big" style="margin:0" data-act="${last ? 'tourEnd' : 'tourNext'}">${last ? (TF ? 'さっそくはじめる' : 'とじる') : '次へ'}</button></div></div>`;
+}
+function endTour() { M.toured = 1; saveMeta(); $('#box').classList.remove('tourbox'); closeModal(); if (TF && fresh) { W.step = 'store'; render(); scrollTo(0, 0); } }
+function openHelp() {
+  const Q = [
+    ['今年やりたいことを書きたい', '右下の「追加」→ 書いて「追加」。続けて何個でも書けます。リストの上の欄に書いても同じです'],
+    ['100個も思いつかない', '「追加」→「アイデア集・質問から選ぶ」。タップするだけで追加できます。質問に答える形でも考えられます'],
+    ['昔の年のリストを入れたい', '「追加」→「まとめて貼り付け」で年を選び、1行に1つ貼るだけ。「ぜんぶできたにする」も選べます。年の並びの「＋年のリスト」からも作れます'],
+    ['来年・何年後・いつかのことを書いておきたい', 'リストの年の並びの「来年から・いつか」で書く時期を選んで追加。その年のリストを作るときに、最初から入ります'],
+    ['叶ったことを記録したい', 'カードの「できた」を押すだけ。日付を「覚えてない」「月だけ」にもできます。写真・ひとこと・使ったお金も残せます'],
+    ['毎日・毎週続けたいことを記録したい', '追加するときタイプを「習慣」に。毎日・週◯回・曜日・◯日おきが選べて、カードの「今日やった」を押すだけ。忘れた日はカードを開いてカレンダーでつけられます'],
+    ['試験や資格の勉強を管理したい', 'タイプを「資格・期限」にして試験日を入れると、あと何日かが出ます。「＋記録」で勉強した時間をためられます'],
+    ['何年もかかる目標を進めたい', 'タイプを「長期」に。「50冊中33冊」のような進み具合と、途中の目標を書けます'],
+    ['やる日を決めたい・予定を見たい', 'カードを開いて「やる日」を入れる。リストのいちばん下の「予定」で月ごとに見られます。スマホのカレンダーにも入れられます'],
+    ['予算やかかったお金を見たい', 'カードを開いて予算と使ったお金を入れる。リストのいちばん下の「お金」で合計が見られます'],
+    ['まちがえた年に入れた・別の年に入れ直したい', 'カードを長押しして、出てきた年に動かすだけ。カードの「⋯」→「ほかの年に入れ直す」でもできます。カードを開いて「どの年のリスト？」を変えても同じです'],
+    ['今年はやめたい・来年に回したい', 'カードの「⋯」→「来年へ」「おやすみ」「手放す」「今回は届かなかった」。どれも責めない表示で、達成率にも入りません'],
+    ['まちがえて押した', 'すぐ下に出る「元に戻す」を押す。何回分でもさかのぼれます。「できた」はカードの「⋯」から「未着手にもどす」でも戻せます'],
+    ['1年をふりかえりたい', '下の「ふりかえり」。「この年」は日付順の日記のように、「ジャンル別」は何年分もまとめて、「これまで」は節目が見られます'],
+    ['叶えたことを一覧で見たい', '下の「できたこと」。年ごとにも、これまでぜんぶでも見られます'],
+    ['友達やSNSに共有したい', 'リストの下の「シェア」。途中経過・結果発表・宣言などの画像を作って、そのまま投稿できます。Xの投稿画面も開けます'],
+    ['名前や内容を隠したい', 'カードを開いて「ひみつにする」でまるごと隠す。一部だけなら、文字を選んで「選んだ部分を隠す」→「友達」などに置きかえられます'],
+    ['スマホを変えても消えないようにしたい', '設定 →「Googleでログインして保存」。新しいスマホでは「前に使っていた人はこちら」→ 同じGoogleでログイン'],
+    ['迷ったときに、やることを決めてほしい', 'ホームの「今日やることを引いてみる」。予算やだれとで絞ってランダムに1つ選びます']
+  ];
+  $('#box').innerHTML = `<div class="sh-h"><h2>こんなときは</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
+  <div class="help"><button class="btn wide soft" style="margin:0 0 10px" data-act="tour">1分でわかる紹介をもう一度見る</button>${SIMPLE() ? '<p class="note" style="margin:0 0 6px">いまは「シンプル」表示です。習慣・資格のタイプ、予定、お金、まとめて貼り付けなどは、設定の「表示」で「ぜんぶの機能」にすると使えます。</p>' : ''}
+  ${Q.map(([q, a]) => `<details class="fold qa2"><summary>${q}</summary><p>${a}</p></details>`).join('')}
+  <p class="note" style="margin-top:16px">わからないことや、ほしい機能は ${FEEDBACK_URL ? '<button class="lnk" style="min-height:0;padding:0;font-size:inherit" data-act="feedback">こちらから送ってね</button>' : '設定から送れます'}</p></div>`;
+  openModal();
+}
+
+/* 年をえらぶ */
+function openYearPick() {
+  const c = curY(), ys = [...new Set([...allYears(), c - 1, c, c + 1])].sort((a, b) => b - a), lv = V.view === 'list' || V.view === 'future';
+  const row = y => { const st = yStat(y); return `<button class="yrow ${y === V.year && V.view !== 'future' ? 'on' : ''} ${y === c ? 'now' : ''}" data-act="yGo" data-y="${y}"><b>${yl(y)}</b><small>${rel(y)}</small><span>${st.n ? `${st.n}個・できた${st.done}` : listMade(y) ? '0個' : 'まだ作っていない'}</span></button>`; };
+  $('#box').innerHTML = `<div class="sh-h"><h2>どの年を見る？</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
+  <p class="sub" style="margin:0 0 8px">上が昔、下が未来の順です</p>
+  <div class="ylist">${ys.sort((a, b) => a - b).map(row).join('')}${lv ? `<button class="yrow ${V.view === 'future' ? 'on' : ''}" data-act="futureView"><b>いつか</b><small>年を決めていないもの</small><span>${someday().length}個</span></button>` : ''}</div>
+  <button class="btn wide" data-act="newYearAsk">＋ ほかの年のリストを作る（昔の年も）</button>`;
+  openModal();
+}
+
+/* 長押しでほかの年へ動かす */
+const LP = { t: null, x: 0, y: 0, id: null, drag: false, ghost: null, block: false };
+function lpStart(e, el) {
+  if (e.target.closest('button:not(.gb), input, a, label, .gsub')) return;
+  LP.id = el.dataset.id; LP.x = e.clientX; LP.y = e.clientY; clearTimeout(LP.t);
+  LP.t = setTimeout(() => lpBegin(el), 450);
+}
+function lpBegin(el) {
+  const g = G(LP.id); if (!g) return; LP.drag = true; LP.block = true;
+  try { navigator.vibrate && navigator.vibrate(15); } catch (err) { }
+  const r = el.getBoundingClientRect(); const gh = el.cloneNode(true); gh.className = 'gc lpghost'; gh.style.width = r.width + 'px'; gh.style.left = r.left + 'px'; gh.style.top = r.top + 'px'; document.body.appendChild(gh); LP.ghost = gh; LP.dx = LP.x - r.left; LP.dy = LP.y - r.top;
+  el.classList.add('lpsrc');
+  const c = curY(), py = planY(g), zones = [[c - 1, '去年'], [c, '今年'], [c + 1, '来年'], [c + 2, '再来年'], ['', 'いつか']];
+  const bar = document.createElement('div'); bar.id = 'dropbar'; bar.innerHTML = `<p>ここに動かす（指をはなす）</p><div>${zones.map(([y, l]) => `<button class="dz ${String(y) === String(py ?? '') ? 'cur' : ''}" data-act="dzGo" data-y="${y}"><b>${l}</b><small>${y === '' ? '年は未定' : yl(y)}</small></button>`).join('')}</div><button class="lnk" data-act="dzCancel">やめる</button>`;
+  document.body.appendChild(bar); document.body.classList.add('lpon');
+}
+function lpMove(e) {
+  if (!LP.drag) { if (LP.t && (Math.abs(e.clientX - LP.x) > 8 || Math.abs(e.clientY - LP.y) > 8)) { clearTimeout(LP.t); LP.t = null; } return; }
+  if (LP.ghost) { LP.ghost.style.left = (e.clientX - LP.dx) + 'px'; LP.ghost.style.top = (e.clientY - LP.dy) + 'px'; LP.ghost.style.display = 'none'; const z = document.elementFromPoint(e.clientX, e.clientY); LP.ghost.style.display = ''; document.querySelectorAll('.dz').forEach(d => d.classList.toggle('hov', !!z && d.contains(z))); }
+}
+function lpEnd(e) {
+  clearTimeout(LP.t); LP.t = null; if (!LP.drag) return; LP.endAt = Date.now();
+  let z = null; if (LP.ghost) { LP.ghost.style.display = 'none'; z = document.elementFromPoint(e.clientX, e.clientY); LP.ghost.remove(); LP.ghost = null; }
+  document.querySelectorAll('.lpsrc').forEach(x => x.classList.remove('lpsrc'));
+  const dz = z && z.closest('.dz'); LP.drag = false;
+  if (dz) { lpMoveTo(dz.dataset.y); return; }
+  const bar = $('#dropbar'); if (bar) bar.querySelector('p').textContent = '動かす先をタップ';
+}
+function lpClose() { const bar = $('#dropbar'); if (bar) bar.remove(); document.body.classList.remove('lpon'); document.querySelectorAll('.lpsrc').forEach(x => x.classList.remove('lpsrc')); setTimeout(() => { LP.block = false; }, 50); }
+function lpMoveTo(v) {
+  const g = G(LP.id); lpClose(); if (!g) return;
+  const ny = v === '' ? null : +v, oy = planY(g); if (ny === oy) return;
+  snap(); g.years = g.years.filter(m => m.st !== 'in'); if (ny != null) { const m = memIn(g, ny); if (m) m.st = 'in'; else g.years.push({ y: ny, st: 'in' }); if (ny <= curY()) ensureYear(ny); }
+  hist(g, '予定の年', yl(oy), yl(ny)); touch(g); persist(); render(); toast(`「${plain(g.title)}」を${yl(ny)}に動かしました`, undo);
+}
+document.addEventListener('pointerdown', e => { const el = e.target.closest('#main .gc[data-id]'); if (el && e.button === 0) lpStart(e, el); });
+document.addEventListener('pointermove', lpMove);
+document.addEventListener('pointerup', lpEnd);
+document.addEventListener('pointercancel', e => { if (LP.drag) lpEnd(e); else { clearTimeout(LP.t); LP.t = null; } });
+document.addEventListener('touchmove', e => { if (LP.drag) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => { if (e.target.closest('#main .gc')) e.preventDefault(); });
+
+/* ほかの年に入れ直す */
+function openMoveYear(g) {
+  const c = curY(), py = planY(g), ys = [...new Set([c - 2, c - 1, c, c + 1, c + 2, c + 3, ...allYears()])].filter(y => y >= c - 5).sort((a, b) => a - b);
+  $('#box').innerHTML = `<div class="sh-h"><h2>ほかの年に入れ直す</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
+  <p style="font-weight:700;margin:0 0 4px">${showT(g)}</p><p class="legend" style="margin:0 0 12px">いまは「${yl(py)}」に入っています。選んだ年に移します（元の年には残りません）</p>
+  <div class="tgs" data-id="${esc(g.id)}">${ys.map(y => `<button type="button" class="tg" style="min-height:44px" data-act="mvTo" data-y="${y}" aria-pressed="${y === py}">${yl(y)}${y === c ? '（今年）' : y === c + 1 ? '（来年）' : ''}</button>`).join('')}<button type="button" class="tg" style="min-height:44px" data-act="mvTo" data-y="" aria-pressed="${py == null}">いつか</button></div>
+  <p class="note" style="margin-top:14px">今年やりきれなかったものを来年に回すときは、「⋯」の「来年へ」を使うと、今年のリストにも「来年へ回した」と残ります。</p>`;
+  openModal();
+}
+
+/* 追加の入口（ひとつにまとめる） */
+const ADDY = {};
+function openAdd(yy, first) {
+  const y = yy !== undefined ? yy : V.view === 'future' ? (V.fwhen === 'some' ? null : curY() + (+V.fwhen)) : V.view === 'list' ? V.year : curY(); ADDY.y = y; ADDY.first = !!first; ADDY.list = [];
+  ADDY.chips = []; ADDY.seen = new Set(); ADDY.cat = '';
+  $('#box').innerHTML = `<div class="sh-h"><h2>${first ? `${yl(y)}の100を書こう` : 'やりたいことを書く'}</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
+  <div class="wcount"><b class="nf" id="addCnt">${y == null ? someday().length : yGoals(y).length}</b><span>${y == null ? '「いつか」に' : `/ 100　${yl(y)}`}</span></div>
+  ${first ? '<p class="note" style="margin:0 0 8px">思いつくまま、1つずつ。まずは10個書けたら上出来です。あとからいつでも足せます。</p>' : ''}
+  <form class="qa" id="addQ"><input id="addQT" placeholder="例：一人で海外旅行" autocomplete="off" aria-label="やりたいこと"><button>追加</button></form>
+  <div class="wlist" id="addL"></div>
+  ${y != null ? '<div id="addB"></div>' : ''}
+  <p class="lb" style="margin-top:14px" id="addIL">思いつかないときは、タップで追加</p><div class="ichips" id="addI"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" data-act="addMoreIdeas">ほかのアイデア</button><button class="btn sm" data-act="ideas">アイデア集・質問をぜんぶ見る</button></div>
+  <button class="btn big pri" style="margin-top:18px" data-act="close">${first ? 'ここまでにして、リストを見る' : 'おわる'}</button>
+  <p style="text-align:center;margin:6px 0 0"><button class="lnk" data-act="addDetail">日にちや予算も決めて追加する</button>${SIMPLE() ? '' : '　<button class="lnk" data-act="paste">まとめて貼り付け</button>'}</p>`;
+  addChips(); addSync(); openModal(); setTimeout(() => { const t = $('#addQT'); if (t) t.focus(); }, 80);
+}
+function addSync() {
+  const y = ADDY.y, L = y == null ? someday() : yGoals(y), el = $('#addL');
+  const items = L.slice().sort((a, b) => b.c - a.c);
+  if (el) el.innerHTML = items.length ? `<details class="fold wall" ${items.length <= 8 ? 'open' : ''}><summary>${y == null ? '「いつか」' : yl(y)}に書いたもの（${items.length}個）</summary><div class="wscroll">${items.map(g => `<div class="${g.id === V.flash ? 'new' : ''}">${g.status === 'done' ? CHECK : '<i></i>'}<span>${showT(g)}</span>${g.cat ? `<em>${esc(catName(g.cat))}</em>` : ''}</div>`).join('')}</div></details>` : '<p class="legend" style="margin:4px 0 0">まだ0個。1つ目を書いてみよう</p>';
+  const c = $('#addCnt'); if (c) c.textContent = L.length;
+  const B = $('#addB'); if (!B) return;
+  if (L.length < 3) { B.innerHTML = ''; return; }
+  const cnt = S.cats.filter(x => x.base).map(x => [x, L.filter(g => g.cat === x.id).length]);
+  const low = cnt.filter(([, n]) => n === 0).map(([x]) => x).slice(0, 6);
+  B.innerHTML = `<div class="bal"><p class="lb" style="margin:14px 0 6px">カテゴリーのかたより</p><div class="balrow">${cnt.filter(([, n]) => n).sort((a, b) => b[1] - a[1]).map(([x, n]) => `<span><img src="${catImg(x.id)}" alt="">${esc(x.name)} <b class="nf">${n}</b></span>`).join('')}</div>
+  ${low.length ? `<p class="legend" style="margin:8px 0 6px">まだ0個のジャンル。タップすると、そのアイデアが出ます</p><div class="ichips">${low.map(x => `<button type="button" class="ichip ${ADDY.cat === x.id ? 'on' : ''}" data-act="addCat" data-c="${esc(x.id)}"><img src="${catImg(x.id)}" alt="">${esc(x.name)}</button>`).join('')}</div>` : ''}</div>`;
+}
+
+function addChips() {
+  const have = new Set(S.goals.map(g => norm(g.title))); let pool = Object.entries(IDEAS).filter(([c]) => !ADDY.cat || c === ADDY.cat).flatMap(([c, a]) => a.map(t => [c, t])).filter(([c, t]) => !have.has(norm(t)) && !ADDY.seen.has(t)); if (pool.length < 3) { ADDY.seen.clear(); pool = Object.entries(IDEAS).filter(([c]) => !ADDY.cat || c === ADDY.cat).flatMap(([c, a]) => a.map(t => [c, t])).filter(([, t]) => !have.has(norm(t))); }
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  ADDY.chips = pool.slice(0, 6); ADDY.chips.forEach(([, t]) => ADDY.seen.add(t));
+  const lb = $('#addIL'); if (lb) lb.textContent = ADDY.cat ? `「${catName(ADDY.cat)}」のアイデア（タップで追加）` : '思いつかないときは、タップで追加';
+  const el = $('#addI'); if (el) el.innerHTML = ADDY.chips.map(([c, t], i) => `<button type="button" class="ichip" data-act="addChip" data-i="${i}"><img src="${catImg(c)}" alt="">${esc(t)}</button>`).join('');
+}
+function addOne(t, cat) {
+  const y = ADDY.y, dup = findDup(t); if (dup) { toast(`「${plain(dup.title)}」はもう入っています`); return; }
+  const g = mkGoal({ title: t, cat: cat || suggestCat(t), regYear: y ?? curY() }); if (y != null) { g.years = [{ y, st: 'in' }]; if (y <= curY()) ensureYear(y); }
+  S.goals.push(g); V.flash = g.id; persist(); render(); setTimeout(() => { V.flash = null; }, 50);
+  ADDY.list.unshift(t); addSync();
+}
+/* はじめに、なにから始める？ */
+function openStartChoice() {
+  const c = curY(), late = new Date().getMonth() >= 9;
+  const next = `<button class="opt ${late ? 'rec' : ''}" data-act="stYear" data-y="${c + 1}">${late ? '<span class="badge">いまの時期におすすめ</span>' : ''}<b>${yl(c + 1)}（来年）の100を書く</b><span>来年やりたいことを、今のうちに書いておく</span></button>`;
+  const cur = `<button class="opt ${late ? '' : 'rec'}" data-act="stYear" data-y="${c}">${late ? '' : '<span class="badge">おすすめ</span>'}<b>${yl(c)}（今年）の100を書く</b><span>${late ? '今年の残りでやりたいことや、もうできたことを書く' : '今年やりたいことを書く'}</span></button>`;
+  $('#box').innerHTML = `<div class="sh-h"><h2>なにから始める？</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
+  <p class="note" style="margin-top:0">あとから、ほかのこともぜんぶできます</p>
+  ${late ? next + cur : cur + next}
+  <button class="opt" data-act="stPast"><b>昔のリストを入れる</b><span>紙やメモに書いていた過去の年の100を、まとめて貼り付け</span></button>
+  <button class="opt" data-act="stRestore"><b>前にこのアプリを使っていた</b><span>Googleでログインして、または保存したファイルからデータを戻す</span></button>
+  <p style="text-align:center;margin:12px 0 0"><button class="lnk" data-act="close">あとで決める（リストを見る）</button></p>`;
+  openModal();
 }
 
 /* アイデア・質問（100個思いつかないとき） */
@@ -1025,7 +1237,7 @@ async function sync(first, retry) {
     if (M.dataId) { const remote = await (await api('files/' + M.dataId + '?alt=media')).json(); if (remote) S = merge(S, remote); }
     M.dataId = await upload(M.dataId ? {} : { name: DATA_FILE, parents: [M.folderId], description: 'My100 のデータ（v4）' }, new Blob([JSON.stringify(S)], { type: 'application/json' }), M.dataId);
     M.lastSync = Date.now(); saveMeta(); if (db) kvSet('data4', clone(S));
-    if (first) { fresh = false; toast(S.goals.length ? 'Googleドライブとつながりました' : 'つながりました。最初のやりたいことを書いてみよう'); }
+    if (first) { const wasFresh = fresh; fresh = false; if (!S.years.length) ensureYear(curY()); if (wasFresh) { V.view = S.goals.length ? 'home' : 'list'; M.lastYear = curY(); if (!S.goals.length) setTimeout(openStartChoice, 300); } toast(S.goals.length ? 'Googleドライブとつながりました' : 'つながりました。最初のやりたいことを書いてみよう'); }
     setSync('ok'); render(); loadCatImgs();
   } catch (e) {
     if (e.message === '404' && !retry) { M.folderId = M.photoFolderId = M.dataId = M.legacyId = null; saveMeta(); syncing = false; return sync(first, true); }
@@ -1034,22 +1246,24 @@ async function sync(first, retry) {
   syncing = false; if (again) { again = false; sync(); }
 }
 function setSync(s) { syncState = s; renderSync(); }
-function renderSync() { const el = $('#sync'); if (!GOOGLE_CLIENT_ID || fresh) { el.classList.add('hide'); return; } el.classList.remove('hide'); el.className = 'sync ' + syncState; el.querySelector('span').textContent = { off: 'この端末だけに保存中 · ドライブとつなぐ', need: 'タップしてドライブと同期', busy: 'ドライブに保存中…', ok: 'ドライブに保存済み', err: '保存できませんでした · もう一度' }[syncState]; }
+function renderSync() { const el = $('#sync'); if (!GOOGLE_CLIENT_ID || fresh || !['need', 'err'].includes(syncState)) { el.classList.add('hide'); return; } el.classList.remove('hide'); el.className = 'sync ' + syncState; el.querySelector('span').textContent = { off: 'この端末だけに保存中 · ドライブとつなぐ', need: 'Googleへの保存が止まっています · タップして再開', busy: 'ドライブに保存中…', ok: 'ドライブに保存済み', err: 'Googleに保存できませんでした · タップしてもう一度' }[syncState]; }
 
 /* ========== 設定 ========== */
 function openSettings() {
   const last = M.lastSync ? new Date(M.lastSync).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   $('#box').innerHTML = `<div class="sh-h"><h2>設定</h2><button class="x" data-act="close" aria-label="閉じる">×</button></div>
+  <h3 style="margin-top:4px">表示</h3><div class="seg" style="margin-bottom:4px"><button data-act="ui" data-m="simple" aria-pressed="${SIMPLE()}">シンプル</button><button data-act="ui" data-m="full" aria-pressed="${!SIMPLE()}">ぜんぶの機能</button></div><p class="legend">シンプル：書く・できた・ふりかえるだけ。ぜんぶの機能：ホーム、習慣・資格などのタイプ、予定・お金、まとめて貼り付けなど</p>
+  <button class="btn wide soft" style="margin:8px 0 4px" data-act="helpFromSet">使い方・できること</button>
   <h3 style="margin-top:6px">ニックネーム</h3><div class="g3"><input id="s_name" class="in" maxlength="20" value="${esc(S.name)}" placeholder="例：つきの"><button class="btn sm" data-act="saveName">保存</button></div>
   <h3>年の区切り</h3><div class="seg" style="margin-bottom:4px"><button data-act="ys" data-m="1" aria-pressed="${ys0() === 1}">1月はじまり（2027年）</button><button data-act="ys" data-m="4" aria-pressed="${ys0() === 4}">4月はじまり（2027年度）</button></div><p class="legend">変えても、登録ずみの目標の年はずれません。</p>
-  <h3>保存場所</h3>${GOOGLE_CLIENT_ID ? (M.linked ? `<p class="note">Googleドライブの「${FOLDER}」フォルダに保存しています。${last ? '<br>最後の保存：' + last : ''}</p><div class="g2"><button class="btn" data-act="syncNow">今すぐ同期</button><button class="btn" data-act="unlink">つなぎを解除</button></div>` : `<p class="note">いまはこの端末だけ。Googleドライブとつなぐと、機種変更しても戻せます。</p><button class="btn big pri" data-act="connect">Googleドライブとつなぐ</button>`) : `<p class="note">この端末のブラウザに保存しています。機種変更の前にはバックアップを。</p>`}
+  <h3>保存場所</h3>${GOOGLE_CLIENT_ID ? (M.linked ? `<p class="note">Googleドライブの「${FOLDER}」フォルダに保存しています。${last ? '<br>最後の保存：' + last : ''}</p><div class="g2"><button class="btn" data-act="syncNow">今すぐ同期</button><button class="btn" data-act="unlink">つなぎを解除</button></div>` : `<p class="note">いまはこの端末の中だけに保存しています。Googleでログインすると、あなたのGoogleドライブに自動で保存され、機種変更しても戻せます。</p><button class="btn big pri" data-act="connect">Googleでログインして保存</button>`) : `<p class="note">この端末のブラウザに保存しています。機種変更の前にはバックアップを。</p>`}
   <h3>カテゴリー</h3><p class="legend" style="margin-top:0">絵をタップすると、好きな絵や自分の写真に変えられます</p><div id="catEdit">${S.cats.map(c => `<div class="catrow"><button type="button" class="cimg" data-act="catPick" data-c="${esc(c.id)}" aria-label="${esc(c.name)}の絵を変える"><img src="${catImg(c.id)}" alt=""></button><input class="in" data-catname="${esc(c.id)}" value="${esc(c.name)}" aria-label="カテゴリー名">${c.base ? '' : `<button class="x sm" data-act="rmCat" data-c="${esc(c.id)}" aria-label="消す">×</button>`}</div>`).join('')}</div><div class="g3"><input id="nc" class="in" placeholder="新しいカテゴリー"><button class="btn sm" data-act="addCat">追加</button></div><button class="btn sm" style="margin-top:6px" data-act="saveCats">名前の変更を保存</button>
   <h3>ひみつ</h3><label class="chkl"><input type="checkbox" id="rev" ${V.reveal ? 'checked' : ''}> ひみつの目標と隠した部分を表示する（開き直すと元に戻ります）</label>
   <h3>登録</h3><div class="g2"><button class="btn" data-act="paste">まとめて貼り付け</button><button class="btn" data-act="newYearAsk">年のリストを作る</button><button class="btn" data-act="ideas">アイデアをさがす</button>${IDEA_URL && IDEA_ENTRY ? '<button class="btn" data-act="contribute">みんなのアイデアに協力</button>' : ''}</div>
   <h3>バックアップ</h3><div class="g2"><button class="btn" data-act="exportFile">ファイルに保存</button><button class="btn" data-act="exportCopy">テキストでコピー</button></div>
   <label class="btn sm" style="margin-top:8px">バックアップから戻す<input type="file" accept=".json,application/json" id="imp" hidden></label>
   <label class="f"><span>コピーしたテキストから戻す</span><textarea id="impTxt" rows="2"></textarea></label><button class="btn sm" style="margin-top:6px" data-act="importTxt">貼り付けたテキストで戻す</button>
-  <h3>そのほか</h3><div class="g2">${FEEDBACK_URL ? '<button class="btn" data-act="feedback">困ったこと・ご要望</button>' : ''}${S.sample ? '<button class="btn" data-act="clearSample">サンプルを消す</button>' : ''}<button class="btn" style="color:#8b8a96" data-act="wipe">ぜんぶ消す</button></div>
+  <h3>そのほか</h3><div class="g2">${FEEDBACK_URL ? '<button class="btn" data-act="feedback">困ったこと・ご要望</button>' : ''}${S.sample ? '<button class="btn" data-act="clearSample">サンプルを消す</button>' : '<button class="btn" data-act="addSample">サンプルを入れて試す</button>'}<button class="btn" style="color:#8b8a96" data-act="wipe">ぜんぶ消す</button></div>
   <p class="note" style="margin-top:14px"><a href="privacy.html" style="color:var(--lav2)">プライバシーポリシー</a>　·　My100 v${VERSION}</p>`;
   openModal();
 }
@@ -1072,7 +1286,7 @@ async function importData(t) {
 function openModal() { $('#modal').hidden = false; document.body.style.overflow = 'hidden'; $('#box').scrollTop = 0; }
 function formSig() { const b = $('#box'); return [...b.querySelectorAll('input,select,textarea')].map(e => e.type === 'checkbox' ? e.checked : e.type === 'file' ? '' : e.value).join('|') + [...b.querySelectorAll('[aria-pressed]')].map(x => x.getAttribute('aria-pressed')).join('') + JSON.stringify([D && D.type, D && D.cat, D && D._addLogs, D && D._rmLogs, D && D._mems && D._mems.length, D && D.photos && D.photos.length, D && D.long && D.long.steps, D && D._hd && [...D._hd].sort(), D && D.cover, D && D.habit && D.habit.dows]); }
 async function tryClose() { if ($('#modal').hidden) return; if (D && D._edit && $('#e_t') && formSig() !== D._sig && !(await ask('変更を保存せずに閉じますか？', '閉じる'))) return; closeModal(); }
-function closeModal() { if (D) D._edit = false; if (added.length) added.forEach(p => { delete pcache[p]; if (db) tx('photos', 'readwrite', s => s.delete(p)); else delete mem[p]; }); added = []; removed = []; $('#modal').hidden = true; document.body.style.overflow = ''; if (shareURL) { URL.revokeObjectURL(shareURL); shareURL = null; } }
+function closeModal() { if (D) D._edit = false; $('#box').classList.remove('tourbox'); if (added.length) added.forEach(p => { delete pcache[p]; if (db) tx('photos', 'readwrite', s => s.delete(p)); else delete mem[p]; }); added = []; removed = []; $('#modal').hidden = true; document.body.style.overflow = ''; if (shareURL) { URL.revokeObjectURL(shareURL); shareURL = null; } }
 function ask(msg, ok = 'OK') { return new Promise(res => { $('#askMsg').textContent = msg; $('#askOk').textContent = ok; $('#ask').hidden = false; const done = v => { $('#ask').hidden = true; $('#askOk').onclick = $('#askNo').onclick = null; res(v); }; $('#askOk').onclick = () => done(true); $('#askNo').onclick = () => done(false); }); }
 let tt = null;
 function toast(msg, fn, label = '元に戻す') { const t = $('#toast'), b = $('#toastBtn'); $('#toastMsg').textContent = msg; b.hidden = !fn; b.textContent = label; b.onclick = () => { t.hidden = true; fn && fn(); }; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; b.onclick = null; }, fn ? 6500 : 2600); }
@@ -1082,25 +1296,48 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'qa') { const v = $('#qaT').value; $('#qaT').value = ''; quickAdd(v, V.year); setTimeout(() => $('#qaT') && $('#qaT').focus(), 0); }
   if (e.target.id === 'ixQ') { const v = $('#ixQT').value.trim(); if (!v) return; const dup = findDup(v); if (dup) { toast(`「${plain(dup.title)}」はもう登録されています`); return; } const g = ixAddGoal(v); $('#ixQT').value = ''; renderIdeas(); setTimeout(() => $('#ixQT') && $('#ixQT').focus(), 0); toast(`「${v}」を追加${g.cat ? `（${catName(g.cat)}）` : ''}`); }
+  if (e.target.id === 'addQ') { const v = $('#addQT').value.trim(); if (!v) return; $('#addQT').value = ''; addOne(v); setTimeout(() => $('#addQT') && $('#addQT').focus(), 0); return; }
   if (e.target.id === 'qaF') { const v = $('#qaFT').value; quickAdd(v, V.fwhen === 'some' ? null : curY() + (+V.fwhen)); setTimeout(() => $('#qaFT') && $('#qaFT').focus(), 0); }
 });
 document.addEventListener('click', async e => {
   if (e.target.id === 'modal') { tryClose(); return; }
+  if (LP.block && !e.target.closest('#dropbar')) { e.preventDefault(); e.stopPropagation(); if (Date.now() - (LP.endAt || 0) < 450) return; if (!$('#dropbar')) LP.block = false; else lpClose(); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, h = b.closest('[data-id]'), g = h && G(h.dataset.id), hy = h && h.dataset.y !== undefined && h.dataset.y !== '' ? +h.dataset.y : null;
   switch (a) {
     case 'reveal': e.preventDefault(); e.stopPropagation(); b.classList.toggle('on'); return;
     case 'nav': V.view = b.dataset.v; render(); scrollTo(0, 0); break;
-    case 'year': V.year = +b.dataset.y; render(); break;
+    case 'year': V.year = +b.dataset.y; if (V.view === 'future') V.view = 'list'; render(); break;
+    case 'wStep': W.step = b.dataset.s; render(); scrollTo(0, 0); break;
+    case 'wGoogle': connect(); break;
+    case 'wStart': W.step = 'store'; render(); scrollTo(0, 0); break;
+    case 'tour': closeModal(); openTour(false); break;
+    case 'tourNext': TI = Math.min(TOUR.length - 1, TI + 1); renderTour(); break;
+    case 'tourPrev': TI = Math.max(0, TI - 1); renderTour(); break;
+    case 'tourEnd': endTour(); break;
+    case 'help': openHelp(); break;
+    case 'ui': M.ui = b.dataset.m; saveMeta(); if (M.ui === 'full') V.view = 'home'; closeModal(); render(); toast(M.ui === 'full' ? 'ぜんぶの機能を表示しました' : 'シンプル表示にしました'); break;
+    case 'helpFromSet': closeModal(); openHelp(); break;
+    case 'tipOk': M.tips = Object.assign(M.tips || {}, { [b.dataset.n]: 1 }); saveMeta(); render(); break;
+    case 'laterLink': M.noLinkAsk = Date.now(); saveMeta(); render(); toast('設定からいつでもログインできます'); break;
+    case 'futureView': closeModal(); V.view = 'future'; render(); scrollTo(0, 0); break;
+    case 'dzGo': lpMoveTo(b.dataset.y); break;
+    case 'dzCancel': lpClose(); break;
+    case 'yPrev': V.year--; render(); scrollTo(0, 0); break;
+    case 'yNext': V.year++; render(); scrollTo(0, 0); break;
+    case 'yPick': openYearPick(); break;
+    case 'yGo': closeModal(); V.year = +b.dataset.y; if (V.view === 'future') V.view = 'list'; render(); scrollTo(0, 0); break;
     case 'openYear': V.year = +b.dataset.y; V.view = 'list'; V.sub = 'list'; closeModal(); render(); scrollTo(0, 0); break;
-    case 'sub': V.sub = b.dataset.s; render(); break;
+    case 'sub': V.sub = b.dataset.s; render(); scrollTo(0, 0); break;
     case 'tab': V.tab = b.dataset.t; render(); break;
     case 'fcat': V.cat = b.dataset.c; render(); break;
     case 'dcat': V.dexCat = b.dataset.c; render(); break;
     case 'scope': V.scope = b.dataset.s; render(); break;
     case 'rv': V.rv = b.dataset.s; render(); break;
     case 'when': V.fwhen = b.dataset.w; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); break;
-    case 'add': openEdit(null, V.view === 'future' ? { year: V.fwhen === 'some' ? null : curY() + (+V.fwhen) } : V.view === 'list' ? { year: V.year } : {}); break;
+    case 'addDetail': closeModal(); openEdit(null, ADDY.y === undefined ? {} : { year: ADDY.y }); break;
+    case 'add': openAdd(); break;
+    case 'addOld': openEdit(null, V.view === 'future' ? { year: V.fwhen === 'some' ? null : curY() + (+V.fwhen) } : V.view === 'list' ? { year: V.year } : {}); break;
     case 'edit': if (g) { if (!$('#modal').hidden) closeModal(); openEdit(g); } break;
     case 'done': if (g) doneFlow(g, hy); break;
     case 'doneQuick': finishDone(false); break;
@@ -1115,13 +1352,13 @@ document.addEventListener('click', async e => {
     case 'menu': if (g) openMenu(g, hy); break;
     case 'emenu': { const id = D.id; if (D._edit && formSig() !== D._sig) { if (!(await commit())) break; } else closeModal(); const x = G(id); if (x) openMenu(x, planY(x)); break; }
     case 'mact': { const box = b.closest('.acts'), x = G(box.dataset.id), y = box.dataset.y ? +box.dataset.y : null, k = b.dataset.k; closeModal(); if (!x) break;
-      if (k === 'done') doneFlow(x, y); else if (k === 'next') moveNext(x, y); else if (k === 'edit') openEdit(x); else if (k === 'log') openLog(x); else if (k === 'someday') { snap(); setYear(x, null); touch(x); persist(); render(); toast('「いつか」に移しました', undo); }
+      if (k === 'done') doneFlow(x, y); else if (k === 'next') moveNext(x, y); else if (k === 'mv') openMoveYear(x); else if (k === 'edit') openEdit(x); else if (k === 'log') openLog(x); else if (k === 'someday') { snap(); setYear(x, null); touch(x); persist(); render(); toast('「いつか」に移しました', undo); }
       else if (k === 'swap') { V.swapFrom = x.id; openEdit(null, { year: planY(x) }); toast('入れ替える新しい目標を書いてね'); }
       else if (k.startsWith('st:')) setStatus(x, k.slice(3)); break; }
     case 'st': if (g) setStatus(g, b.dataset.s); break;
     case 'again': if (g) { snap(); g.status = 'todo'; if (planY(g) == null) setYear(g, curY()); hist(g, '状態', '手放した', 'もう一度'); touch(g); persist(); render(); toast('もう一度やることにしました', undo); } break;
     case 'next': if (g) moveNext(g, hy); break;
-    case 'toYear': if (g) { snap(); const y = +b.dataset.y; setYear(g, y); if (y <= curY()) ensureYear(y); touch(g); persist(); render(); toast(`${yl(y)}に入れました${!listMade(y) ? '（引き継ぎ待ち）' : ''}`, undo); } break;
+    case 'toYear': if (g) { snap(); const y = +b.dataset.y; setYear(g, y); if (y <= curY()) ensureYear(y); touch(g); persist(); render(); toast(`${yl(y)}に入れました${!listMade(y) ? '（やる予定）' : ''}`, undo); } break;
     case 'setMonth': if (g) { snap(); g.months = [+b.dataset.m]; touch(g); persist(); render(); toast(`${b.dataset.m}月にやることにしました`, undo); } break;
     case 'carryAll': { const y = V.year, L = yGoals(y).filter(isActive); if (!L.length || !(await ask(`まだの${L.length}件を${yl(y + 1)}へ移しますか？`, '移す'))) break; snap(); L.forEach(x => { const m = memIn(x, y); if (m) m.st = listMade(y) ? 'moved' : m.st; if (!memIn(x, y + 1)) x.years.push({ y: y + 1, st: 'in' }); else memIn(x, y + 1).st = 'in'; hist(x, '予定の年', yl(y), yl(y + 1)); touch(x); }); persist(); render(); toast(`${L.length}件を${yl(y + 1)}へ移しました`, undo); break; }
     case 'newYear': closeModal(); openNewYear(+b.dataset.y); break;
@@ -1131,8 +1368,19 @@ document.addEventListener('click', async e => {
     case 'nyMake': makeYear(+b.dataset.y); break;
     case 'paste': closeModal(); openPaste(); break;
     case 'pasteGo': pasteGo(); break;
-    case 'memAdd': { const x = G(b.dataset.id); closeModal(); if (x) { openEdit(x); setTimeout(() => { const d = document.querySelectorAll('details.fold')[2]; if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }, 80); } break; }
-    case 'special': { const x = G(b.dataset.id); if (x) { x.special = !x.special; touch(x); persist(); b.setAttribute('aria-pressed', x.special); b.textContent = x.special ? '特別にしました' : '特別にする'; render(); } break; }
+    case 'memAdd': { const x = G(b.dataset.id); closeModal(); if (x) openMemo(x); break; }
+    case 'memoSave': saveMemo(); break;
+    case 'addChip': { const it = ADDY.chips[+b.dataset.i]; if (it) { addOne(it[1], it[0]); b.remove(); } break; }
+    case 'addMoreIdeas': addChips(); break;
+    case 'addCat': ADDY.cat = ADDY.cat === b.dataset.c ? '' : b.dataset.c; addChips(); addSync(); break;
+    case 'addY': openAdd(+b.dataset.y); break;
+    case 'stYear': { const y = +b.dataset.y; closeModal(); ensureYear(y); V.view = 'list'; V.year = y; persist(); render(); openAdd(y, true); break; }
+    case 'stPast': closeModal(); openPaste(); break;
+    case 'stRestore': closeModal(); if (GOOGLE_CLIENT_ID && !M.linked) { ask('Googleでログインして、前のデータを戻しますか？（保存したファイルから戻すときは「ファイル」）', 'Googleで戻す').then(ok => { if (ok) connect(); else openSettings(); }); } else openSettings(); break;
+    case 'mvTo': if (g) { const ny = b.dataset.y === '' ? null : +b.dataset.y, oy = planY(g); if (ny === oy) { closeModal(); break; } snap(); g.years = g.years.filter(m => m.st !== 'in'); if (ny != null) { const m = memIn(g, ny); if (m) m.st = 'in'; else g.years.push({ y: ny, st: 'in' }); if (ny <= curY()) ensureYear(ny); } hist(g, '予定の年', yl(oy), yl(ny)); touch(g); persist(); closeModal(); render(); toast(`「${yl(ny)}」に入れ直しました`, undo); } break;
+    case 'foundUndo': closeModal(); undo(); break;
+    case 'memAddOld': { const x = G(b.dataset.id); closeModal(); if (x) { openEdit(x); setTimeout(() => { const d = document.querySelectorAll('details.fold')[2]; if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }, 80); } break; }
+    case 'special': { const x = G(b.dataset.id); if (x) { x.special = !x.special; touch(x); persist(); b.setAttribute('aria-pressed', x.special); b.textContent = x.special ? '★ 特別なカードにしました' : '☆ 特別なカードにする'; render(); } break; }
     case 'close': tryClose(); break;
     case 'ty': D.type = b.dataset.t; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderTF(); break;
     case 'rmCov': D.cover = ''; renderCov(); break;
@@ -1155,7 +1403,7 @@ document.addEventListener('click', async e => {
     case 'save': commit(); break;
     case 'del': { const x = G(D.id); if (!x || !(await ask(`「${plain(x.title)}」を削除しますか？`, '削除'))) break; snap(); delGoal(x); persist(); closeModal(); render(); toast('削除しました', undo); break; }
     case 'rand': openRand(); break;
-    case 'ideas': closeModal(); openIdeas(); break;
+    case 'ideas': { const fromAdd = !!$('#addQ'); closeModal(); openIdeas(fromAdd && ADDY.y != null ? ADDY.y : undefined); break; }
     case 'ixMode': IX.mode = b.dataset.m; renderIdeas(); break;
     case 'ixCat': IX.cat = b.dataset.c; drawIdeas(); renderIdeas(); break;
     case 'ixMore': drawIdeas(); renderIdeas(); $('#box').scrollTop = 0; break;
@@ -1186,8 +1434,9 @@ document.addEventListener('click', async e => {
     case 'connect': case 'restore': connect(); break;
     case 'syncChip': case 'syncNow': if (hasTok()) sync(); else connect(); break;
     case 'unlink': { if (!(await ask('この端末とGoogleドライブのつなぎを解除しますか？（ドライブのデータは消えません）', '解除'))) break; try { if (tok) google.accounts.oauth2.revoke(tok, () => { }); } catch (err) { } tok = null; M = { linked: false, folderId: null, photoFolderId: null, dataId: null, legacyId: null, lastSync: 0, trash: [], lastYear: curY() }; saveMeta(); setSync('off'); closeModal(); toast('解除しました'); break; }
-    case 'startEmpty': fresh = false; S = blank(); S.name = ($('#w_name') || { value: '' }).value.trim(); S.years = [curY()]; M.lastYear = curY(); saveMeta(); persist(); V.view = 'list'; render(); setTimeout(() => $('#qaT') && $('#qaT').focus(), 50); break;
+    case 'startEmpty': fresh = false; S = blank(); S.years = [curY()]; M.lastYear = curY(); saveMeta(); persist(); V.view = 'list'; render(); openStartChoice(); break;
     case 'startSample': fresh = false; S = blank(); S.name = ($('#w_name') || { value: '' }).value.trim(); seed(); M.lastYear = curY(); saveMeta(); persist(); render(); break;
+    case 'addSample': { if (!(await ask('見本のやりたいことを入れますか？（あとで「サンプルを消す」で、見本だけ消せます）', '入れる'))) break; seed(); persist(); closeModal(); V.view = 'list'; V.year = curY(); render(); toast('サンプルを入れました'); break; }
     case 'clearSample': { if (!(await ask('サンプルを消して、まっさらにしますか？', '消す'))) break; const ids = new Set(S.goals.filter(x => x.sample).map(x => x.id)); S.goals = S.goals.filter(x => !ids.has(x.id)); for (const k of ['logs', 'wins', 'mems']) S[k] = S[k].filter(x => !ids.has(x.gid)); S.sample = false; S.years = [curY()]; V.year = curY(); persist(); closeModal(); render(); toast('まっさらになりました'); break; }
     case 'wipe': { if (!(await ask('すべての目標・記録・写真を消します。元に戻せません。よろしいですか？', 'ぜんぶ消す'))) break; const t = Date.now(); for (const g2 of S.goals.slice()) delGoal(g2); S.years = [curY()]; S.sample = false; persist(); closeModal(); render(); toast('ぜんぶ消しました'); break; }
     case 'exportFile': { const s = await exportData(); try { const u = URL.createObjectURL(new Blob([s], { type: 'application/json' })); const l = document.createElement('a'); l.href = u; l.download = 'my100-' + today() + '.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); M.lastExport = Date.now(); saveMeta(); toast('保存しました'); render(); } catch (err) { toast('ここでは保存できません。コピーを使ってね'); } break; }
@@ -1210,6 +1459,8 @@ document.addEventListener('change', e => {
   else if (id === 'h_f') { readTF(); renderTF(); }
   else if (id === 'imp' && e.target.files[0]) { const fr = new FileReader(); fr.onload = () => importData(fr.result); fr.readAsText(e.target.files[0]); e.target.value = ''; }
 });
+let tx0 = null; document.addEventListener('touchstart', e => { tx0 = $('#box').classList.contains('tourbox') ? e.touches[0].clientX : null; }, { passive: true });
+document.addEventListener('touchend', e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null; if (Math.abs(dx) < 50) return; if (dx < 0 && TI < TOUR.length - 1) { TI++; renderTour(); } else if (dx > 0 && TI > 0) { TI--; renderTour(); } }, { passive: true });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden && $('#ask').hidden) tryClose(); });
 
 /* ========== はじまり ========== */
